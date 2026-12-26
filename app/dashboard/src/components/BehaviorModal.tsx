@@ -50,7 +50,13 @@ import {
   InsightsDailyItem,
   UserInsightsResponse,
 } from "types/Insights";
-import { formatDuration, formatLocalDateTime } from "utils/dateFormatter";
+import {
+  formatDuration,
+  formatLocalDateTime,
+  formatTehranDate,
+  formatTehranShortDateTime,
+  formatTehranTime,
+} from "utils/dateFormatter";
 import { formatBytes } from "utils/formatByte";
 import { Icon } from "./Icon";
 
@@ -689,17 +695,17 @@ export const BehaviorModal: FC = () => {
                     <Tbody>
                       {recentDaily.map((item: InsightsDailyItem) => (
                         <Tr key={item.date}>
-                          <Td whiteSpace="nowrap">{item.date}</Td>
+                          <Td whiteSpace="nowrap">{formatTehranDate(item.date)}</Td>
                           <Td whiteSpace="nowrap">
-                            {item.wake_up_at ? dayjs(item.wake_up_at).format("MM-DD HH:mm") : "-"}
+                            {item.wake_up_at ? formatTehranShortDateTime(item.wake_up_at) : "-"}
                           </Td>
                           <Td>
                             {item.sleep_intervals.length ? (
                               <VStack align="flex-start" spacing={0.5}>
                                 {item.sleep_intervals.map((interval, index) => (
                                   <Text key={index} fontSize="xs" whiteSpace="nowrap">
-                                    {dayjs(interval.sleep_started_at).format("MM-DD HH:mm")} →{" "}
-                                    {dayjs(interval.sleep_ended_at).format("MM-DD HH:mm")}
+                                    {formatTehranShortDateTime(interval.sleep_started_at)} →{" "}
+                                    {formatTehranShortDateTime(interval.sleep_ended_at)}
                                   </Text>
                                 ))}
                               </VStack>
@@ -920,10 +926,10 @@ export const BehaviorModal: FC = () => {
                   }
                   hint={
                     data.forecast.next_wake
-                      ? `${dayjs(data.forecast.next_wake.p10 || data.forecast.next_wake.median).format(
-                          "HH:mm"
-                        )} - ${dayjs(data.forecast.next_wake.p90 || data.forecast.next_wake.median).format(
-                          "HH:mm"
+                      ? `${formatTehranTime(
+                          data.forecast.next_wake.p10 || data.forecast.next_wake.median
+                        )} - ${formatTehranTime(
+                          data.forecast.next_wake.p90 || data.forecast.next_wake.median
                         )}`
                       : t("insights.insufficientData")
                   }
@@ -937,10 +943,10 @@ export const BehaviorModal: FC = () => {
                   }
                   hint={
                     data.forecast.next_sleep
-                      ? `${dayjs(data.forecast.next_sleep.p10 || data.forecast.next_sleep.median).format(
-                          "HH:mm"
-                        )} - ${dayjs(data.forecast.next_sleep.p90 || data.forecast.next_sleep.median).format(
-                          "HH:mm"
+                      ? `${formatTehranTime(
+                          data.forecast.next_sleep.p10 || data.forecast.next_sleep.median
+                        )} - ${formatTehranTime(
+                          data.forecast.next_sleep.p90 || data.forecast.next_sleep.median
                         )}`
                       : t("insights.insufficientData")
                   }

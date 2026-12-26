@@ -27,11 +27,11 @@ export const theme = extendTheme({
   colors: {
     "light-border": "#e4e4e7",
     primary: {
-      50: "#fafafa",
-      100: "#f4f4f5",
-      200: "#e4e4e7",
-      300: "#d4d4d8",
-      400: "#a1a1aa",
+      50: "#eef2ff",
+      100: "#e0e7ff",
+      200: "#c7d2fe",
+      300: "#a5b4fc",
+      400: "#818cf8",
       500: "#18181b",
       600: "#27272a",
       700: "#3f3f46",
@@ -106,20 +106,27 @@ export const theme = extendTheme({
         },
       },
       variants: {
-        solid: (props: { colorScheme?: string; colorMode?: string }) => {
+        solid: (props: { colorScheme?: string }) => {
           if (!props.colorScheme || props.colorScheme === "primary" || props.colorScheme === "gray") {
             return {
-              bg: props.colorMode === "dark" ? "#fafafa" : "#18181b",
-              color: props.colorMode === "dark" ? "#18181b" : "#fafafa",
               boxShadow: "xs",
-              _hover: {
-                bg: props.colorMode === "dark" ? "#e4e4e7" : "#27272a",
-                _disabled: {
-                  bg: props.colorMode === "dark" ? "#fafafa" : "#18181b",
+              _light: {
+                bg: "#18181b",
+                color: "#fafafa",
+                _hover: {
+                  bg: "#27272a",
+                  _disabled: { bg: "#18181b" },
                 },
+                _active: { bg: "#3f3f46" },
               },
-              _active: {
-                bg: props.colorMode === "dark" ? "#d4d4d8" : "#3f3f46",
+              _dark: {
+                bg: "#fafafa",
+                color: "#09090b",
+                _hover: {
+                  bg: "#e4e4e7",
+                  _disabled: { bg: "#fafafa" },
+                },
+                _active: { bg: "#d4d4d8" },
               },
             };
           }
@@ -127,25 +134,36 @@ export const theme = extendTheme({
             boxShadow: "xs",
           };
         },
-        outline: (props: { colorMode?: string }) => ({
+        outline: {
           borderWidth: "1px",
-          borderColor: props.colorMode === "dark" ? "#27272a" : "#e4e4e7",
-          bg: props.colorMode === "dark" ? "#09090b" : "#ffffff",
-          color: props.colorMode === "dark" ? "#fafafa" : "#09090b",
           boxShadow: "xs",
-          _hover: {
-            bg: props.colorMode === "dark" ? "#18181b" : "#f4f4f5",
+          _light: {
+            borderColor: "#d4d4d8",
+            bg: "#ffffff",
+            color: "#09090b",
+            _hover: { bg: "#f4f4f5" },
+            _active: { bg: "#e4e4e7" },
           },
-          _active: {
-            bg: props.colorMode === "dark" ? "#27272a" : "#e4e4e7",
+          _dark: {
+            borderColor: "#3f3f46",
+            bg: "#111113",
+            color: "#fafafa",
+            _hover: { bg: "#18181b" },
+            _active: { bg: "#27272a" },
           },
-        }),
-        ghost: (props: { colorMode?: string }) => ({
-          color: props.colorMode === "dark" ? "#fafafa" : "#09090b",
-          _hover: {
-            bg: props.colorMode === "dark" ? "#18181b" : "#f4f4f5",
+        },
+        ghost: {
+          _light: {
+            color: "#09090b",
+            _hover: { bg: "#f4f4f5" },
+            _active: { bg: "#e4e4e7" },
           },
-        }),
+          _dark: {
+            color: "#fafafa",
+            _hover: { bg: "#18181b" },
+            _active: { bg: "#27272a" },
+          },
+        },
       },
     },
     Badge: {

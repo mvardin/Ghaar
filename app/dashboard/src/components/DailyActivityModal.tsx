@@ -27,7 +27,11 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "react-query";
 import { fetch } from "service/http";
 import { UserDailyActivityResponse } from "types/Session";
-import { formatDuration, formatLocalDateTime } from "utils/dateFormatter";
+import {
+  formatDuration,
+  formatLocalDateTime,
+  formatTehranDate,
+} from "utils/dateFormatter";
 import { formatBytes } from "utils/formatByte";
 import { Icon } from "./Icon";
 
@@ -146,7 +150,7 @@ export const DailyActivityModal: FC = () => {
                     {activities.map((activity) => (
                       <Tr key={`${activity.user_id}-${activity.date}`}>
                         <Td fontWeight="medium" whiteSpace="nowrap">
-                          {activity.date}
+                          {formatTehranDate(activity.date)}
                         </Td>
                         {!dailyActivityUsername && (
                           <Td fontWeight="medium">{activity.username}</Td>
