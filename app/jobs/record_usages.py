@@ -12,6 +12,7 @@ from sqlalchemy.sql.dml import Insert
 from app import scheduler, xray
 from app.db import GetDB
 from app.db.models import Admin, NodeUsage, NodeUserUsage, System, User
+from app.utils.session_tracker import record_user_activity
 from config import (
     DISABLE_RECORDING_NODE_USAGE,
     JOB_RECORD_NODE_USAGES_INTERVAL,
@@ -175,6 +176,18 @@ def record_user_usages():
                 where(Admin.id == bindparam('admin_id')). \
                 values(users_usage=Admin.users_usage + bindparam('value'))
             safe_execute(db, admin_update_stmt, admin_data)
+
+    for node_id, params in api_params.items():
+        coefficient = usage_coefficient.get(node_id, 1)
+        for param in params:
+            try:
+                record_user_activity(
+                    user_id=int(param['uid']),
+                    node_id=node_id,
+                    traffic_bytes=int(param['value'] * coefficient),
+                )
+            except Exception:
+                pass
 
     if DISABLE_RECORDING_NODE_USAGE:
         return

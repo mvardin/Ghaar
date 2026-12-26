@@ -5,6 +5,7 @@ import {
   IconButton,
   Menu,
   MenuButton,
+  MenuDivider,
   MenuItem,
   MenuList,
   Text,
@@ -13,12 +14,15 @@ import {
 import {
   ArrowLeftOnRectangleIcon,
   Bars3Icon,
+  ChartBarIcon,
   ChartPieIcon,
+  ClockIcon,
   Cog6ToothIcon,
   CurrencyDollarIcon,
   DocumentMinusIcon,
   LinkIcon,
   MoonIcon,
+  SparklesIcon,
   SquaresPlusIcon,
   SunIcon,
 } from "@heroicons/react/24/outline";
@@ -53,6 +57,9 @@ const DonationIcon = chakra(CurrencyDollarIcon, iconProps);
 const HostsIcon = chakra(LinkIcon, iconProps);
 const NodesIcon = chakra(SquaresPlusIcon, iconProps);
 const NodesUsageIcon = chakra(ChartPieIcon, iconProps);
+const SessionsIcon = chakra(ClockIcon, iconProps);
+const DailyActivityIcon = chakra(ChartBarIcon, iconProps);
+const BehaviorIcon = chakra(SparklesIcon, iconProps);
 const ResetUsageIcon = chakra(DocumentMinusIcon, iconProps);
 const NotificationCircle = chakra(Box, {
   baseStyle: {
@@ -64,7 +71,7 @@ const NotificationCircle = chakra(Box, {
   },
 });
 
-const NOTIFICATION_KEY = "marzban-menu-notification";
+const NOTIFICATION_KEY = "ghaar-menu-notification";
 
 export const shouldShowDonation = (): boolean => {
   const date = localStorage.getItem(NOTIFICATION_KEY);
@@ -96,6 +103,9 @@ export const Header: FC<HeaderProps> = ({ actions }) => {
     onResetAllUsage,
     onEditingNodes,
     onShowingNodesUsage,
+    onShowingSessions,
+    onShowingDailyActivity,
+    onShowingBehavior,
   } = useDashboard();
   const { t } = useTranslation();
   const { colorMode, toggleColorMode } = useColorMode();
@@ -120,9 +130,17 @@ export const Header: FC<HeaderProps> = ({ actions }) => {
       }}
       position="relative"
     >
-      <Text as="h1" fontWeight="semibold" fontSize="2xl">
-        {t("users")}
-      </Text>
+      <HStack spacing={2} alignItems="baseline">
+        <Text as="h1" fontWeight="extrabold" fontSize="2xl" color="primary.500">
+          Ghaar
+        </Text>
+        <Text as="span" color="gray.400" fontWeight="light" fontSize="2xl">
+          /
+        </Text>
+        <Text as="h1" fontWeight="semibold" fontSize="2xl">
+          {t("users")}
+        </Text>
+      </HStack>
       {showDonationNotif && (
         <NotificationCircle top="0" right="0" zIndex={9999} />
       )}
@@ -140,11 +158,36 @@ export const Header: FC<HeaderProps> = ({ actions }) => {
               }
               position="relative"
             ></MenuButton>
-            <MenuList minW="170px" zIndex={99999} className="menuList">
+            <MenuList minW="190px" zIndex={99999} className="menuList">
+              <MenuItem
+                maxW="190px"
+                fontSize="sm"
+                icon={<SessionsIcon />}
+                onClick={() => onShowingSessions(true, null)}
+              >
+                {t("header.sessions")}
+              </MenuItem>
+              <MenuItem
+                maxW="190px"
+                fontSize="sm"
+                icon={<DailyActivityIcon />}
+                onClick={() => onShowingDailyActivity(true, null)}
+              >
+                {t("header.dailyActivity")}
+              </MenuItem>
+              <MenuItem
+                maxW="190px"
+                fontSize="sm"
+                icon={<BehaviorIcon />}
+                onClick={() => onShowingBehavior(true, null)}
+              >
+                {t("header.behavior")}
+              </MenuItem>
+              <MenuDivider />
               {isSudo() && (
                 <>
                   <MenuItem
-                    maxW="170px"
+                    maxW="190px"
                     fontSize="sm"
                     icon={<HostsIcon />}
                     onClick={onEditingHosts.bind(null, true)}
@@ -152,7 +195,7 @@ export const Header: FC<HeaderProps> = ({ actions }) => {
                     {t("header.hostSettings")}
                   </MenuItem>
                   <MenuItem
-                    maxW="170px"
+                    maxW="190px"
                     fontSize="sm"
                     icon={<NodesIcon />}
                     onClick={onEditingNodes.bind(null, true)}
@@ -160,7 +203,7 @@ export const Header: FC<HeaderProps> = ({ actions }) => {
                     {t("header.nodeSettings")}
                   </MenuItem>
                   <MenuItem
-                    maxW="170px"
+                    maxW="190px"
                     fontSize="sm"
                     icon={<NodesUsageIcon />}
                     onClick={onShowingNodesUsage.bind(null, true)}
@@ -168,18 +211,19 @@ export const Header: FC<HeaderProps> = ({ actions }) => {
                     {t("header.nodesUsage")}
                   </MenuItem>
                   <MenuItem
-                    maxW="170px"
+                    maxW="190px"
                     fontSize="sm"
                     icon={<ResetUsageIcon />}
                     onClick={onResetAllUsage.bind(null, true)}
                   >
                     {t("resetAllUsage")}
                   </MenuItem>
+                  <MenuDivider />
                 </>
               )}
               <Link to={DONATION_URL} target="_blank">
                 <MenuItem
-                  maxW="170px"
+                  maxW="190px"
                   fontSize="sm"
                   icon={<DonationIcon />}
                   position="relative"
@@ -192,7 +236,7 @@ export const Header: FC<HeaderProps> = ({ actions }) => {
                 </MenuItem>
               </Link>
               <Link to="/login">
-                <MenuItem maxW="170px" fontSize="sm" icon={<LogoutIcon />}>
+                <MenuItem maxW="190px" fontSize="sm" icon={<LogoutIcon />}>
                   {t("header.logout")}
                 </MenuItem>
               </Link>
@@ -242,7 +286,7 @@ export const Header: FC<HeaderProps> = ({ actions }) => {
               data-color-scheme={`no-preference: ${gBtnColor}; light: ${gBtnColor}; dark: ${gBtnColor};`}
               data-size="large"
               data-show-count="true"
-              aria-label="Star Marzban on GitHub"
+              aria-label="Star Ghaar on GitHub"
             >
               Star
             </GitHubButton>

@@ -1,23 +1,29 @@
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import List, Optional, Union
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 
 from app import logger, xray
 from app.db import Session, crud, get_db
+from app.db.models import UserSession
 from app.dependencies import get_expired_users_list, get_validated_user, validate_dates
 from app.models.admin import Admin
 from app.models.user import (
     UserCreate,
+    UserDailyActivityResponse,
+    UserInsightsResponse,
     UserModify,
     UserResponse,
+    UserSessionsResponse,
     UsersResponse,
     UserStatus,
     UsersUsagesResponse,
     UserUsagesResponse,
 )
 from app.utils import report, responses
+from app.utils.insights import build_user_insights
 
 router = APIRouter(tags=["User"], prefix="/api", responses={401: responses._401})
 
@@ -311,6 +317,169 @@ def get_users_usage(
     )
 
     return {"usages": usages}
+
+
+@router.get("/user/{username}/sessions", response_model=UserSessionsResponse, responses={403: responses._403, 404: responses._404})
+def get_user_sessions(
+    dbuser: UserResponse = Depends(get_validated_user),
+    is_online: Optional[bool] = None,
+    start: str = "",
+    end: str = "",
+    offset: Optional[int] = Query(None, ge=0),
+    limit: Optional[int] = Query(None, ge=1, le=500),
+    db: Session = Depends(get_db),
+):
+    """Get a user's online/offline connection sessions"""
+    start_dt, end_dt = validate_dates(start, end)
+    sessions, total = crud.get_user_sessions(
+        db=db,
+        user_id=dbuser.id,
+        is_online=is_online,
+        start=start_dt,
+        end=end_dt,
+        offset=offset,
+        limit=limit,
+    )
+    return {"username": dbuser.username, "sessions": sessions, "total": total}
+
+
+@router.get("/users/sessions", response_model=UserSessionsResponse)
+def get_all_users_sessions(
+    is_online: Optional[bool] = None,
+    start: str = "",
+    end: str = "",
+    offset: Optional[int] = Query(None, ge=0),
+    limit: Optional[int] = Query(None, ge=1, le=500),
+    db: Session = Depends(get_db),
+    admin: Admin = Depends(Admin.get_current),
+):
+    """Get online/offline connection sessions for all users"""
+    start_dt, end_dt = validate_dates(start, end)
+    sessions, total = crud.get_user_sessions(
+        db=db,
+        admin_id=None if admin.is_sudo else admin.id,
+        is_online=is_online,
+        start=start_dt,
+        end=end_dt,
+        offset=offset,
+        limit=limit,
+    )
+    return {"sessions": sessions, "total": total}
+
+
+@router.get("/user/{username}/daily-activity", response_model=UserDailyActivityResponse, responses={403: responses._403, 404: responses._404})
+def get_user_daily_activity(
+    dbuser: UserResponse = Depends(get_validated_user),
+    start: str = "",
+    end: str = "",
+    tz_offset_minutes: int = Query(210, ge=-720, le=840),
+    min_sleep_minutes: int = Query(180, ge=30, le=1440),
+    db: Session = Depends(get_db),
+):
+    """Get a user's daily activity summary with sleep intervals detected from offline gaps."""
+    start_dt, end_dt = validate_dates(start, end)
+    activities = crud.get_user_daily_activity(
+        db=db,
+        user_id=dbuser.id,
+        start=start_dt,
+        end=end_dt,
+        tz_offset_minutes=tz_offset_minutes,
+        min_sleep_minutes=min_sleep_minutes,
+    )
+    return {
+        "username": dbuser.username,
+        "tz_offset_minutes": tz_offset_minutes,
+        "min_sleep_minutes": min_sleep_minutes,
+        "activities": activities,
+        "total": len(activities),
+    }
+
+
+@router.get("/users/daily-activity", response_model=UserDailyActivityResponse)
+def get_all_users_daily_activity(
+    start: str = "",
+    end: str = "",
+    tz_offset_minutes: int = Query(210, ge=-720, le=840),
+    min_sleep_minutes: int = Query(180, ge=30, le=1440),
+    db: Session = Depends(get_db),
+    admin: Admin = Depends(Admin.get_current),
+):
+    """Get daily activity summary for all users with sleep intervals detected from offline gaps."""
+    start_dt, end_dt = validate_dates(start, end)
+    activities = crud.get_user_daily_activity(
+        db=db,
+        admin_id=None if admin.is_sudo else admin.id,
+        start=start_dt,
+        end=end_dt,
+        tz_offset_minutes=tz_offset_minutes,
+        min_sleep_minutes=min_sleep_minutes,
+    )
+    return {
+        "tz_offset_minutes": tz_offset_minutes,
+        "min_sleep_minutes": min_sleep_minutes,
+        "activities": activities,
+        "total": len(activities),
+    }
+
+
+@router.get(
+    "/user/{username}/insights",
+    response_model=UserInsightsResponse,
+    responses={403: responses._403, 404: responses._404, 400: responses._400},
+)
+def get_user_insights(
+    dbuser: UserResponse = Depends(get_validated_user),
+    start: str = "",
+    end: str = "",
+    tz_offset_minutes: int = Query(210, ge=-720, le=840),
+    min_sleep_minutes: int = Query(180, ge=30, le=1440),
+    db: Session = Depends(get_db),
+):
+    """Get per-user behavior insights, daily/weekly/monthly trends and lightweight forecast."""
+    now_utc = datetime.utcnow()
+    offset = timedelta(minutes=tz_offset_minutes)
+    today_local = (now_utc + offset).date()
+    try:
+        end_date = date.fromisoformat(end[:10]) if end else today_local
+        start_date = date.fromisoformat(start[:10]) if start else end_date - timedelta(days=29)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid date format, use YYYY-MM-DD")
+    if start_date > end_date:
+        raise HTTPException(status_code=400, detail="Start date must be before end date")
+    if (end_date - start_date).days > 729:
+        raise HTTPException(status_code=400, detail="Date range must be 730 days or less")
+
+    # Fetch enough history for forecasting even when a short range is selected.
+    history_start_date = today_local - timedelta(days=29)
+    all_start_date = min(start_date, history_start_date)
+    all_end_date = max(end_date, today_local)
+    query_start_utc = datetime.combine(all_start_date, datetime.min.time()) - offset
+    query_end_utc = datetime.combine(all_end_date + timedelta(days=1), datetime.min.time()) - offset
+    guard_start = query_start_utc - timedelta(days=2)
+    sessions = (
+        db.query(UserSession)
+        .filter(
+            UserSession.user_id == dbuser.id,
+            UserSession.connected_at <= query_end_utc + timedelta(days=1),
+            or_(
+                UserSession.connected_at >= guard_start,
+                UserSession.disconnected_at.is_(None),
+                UserSession.disconnected_at >= guard_start,
+            ),
+        )
+        .order_by(UserSession.connected_at.asc())
+        .all()
+    )
+
+    return build_user_insights(
+        sessions=sessions,
+        username=dbuser.username,
+        start_date=start_date,
+        end_date=end_date,
+        tz_offset_minutes=tz_offset_minutes,
+        min_sleep_minutes=min_sleep_minutes,
+        now_utc=now_utc,
+    )
 
 
 @router.put("/user/{username}/set-owner", response_model=UserResponse)

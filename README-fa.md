@@ -1,13 +1,13 @@
 <p align="center">
-  <a href="https://github.com/gozargah/marzban" target="_blank" rel="noopener noreferrer">
+  <a href="https://github.com/mvardin/Ghaar" target="_blank" rel="noopener noreferrer">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/Gozargah/Marzban-docs/raw/master/screenshots/logo-dark.png">
-      <img width="160" height="160" src="https://github.com/Gozargah/Marzban-docs/raw/master/screenshots/logo-light.png">
+      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/mvardin/Ghaar-docs/raw/master/screenshots/logo-dark.png">
+      <img width="160" height="160" src="https://github.com/mvardin/Ghaar-docs/raw/master/screenshots/logo-light.png">
     </picture>
   </a>
 </p>
 
-<h1 align="center"/>مرزبان</h1>
+<h1 align="center"/>گهار</h1>
 
 <p align="center">
      راه حل یکپارچه برای مدیریت پروتکل های مختلف. قدرت گرفته از <a href="https://github.com/XTLS/Xray-core">Xray</a>
@@ -16,22 +16,22 @@
 <br/>
 <p align="center">
     <a href="#">
-        <img src="https://img.shields.io/github/actions/workflow/status/gozargah/marzban/build.yml?style=flat-square" />
+        <img src="https://img.shields.io/github/actions/workflow/status/mvardin/ghaar/build.yml?style=flat-square" />
     </a>
-    <a href="https://hub.docker.com/r/gozargah/marzban" target="_blank">
-        <img src="https://img.shields.io/docker/pulls/gozargah/marzban?style=flat-square&logo=docker" />
+    <a href="https://hub.docker.com/r/mvardin/ghaar" target="_blank">
+        <img src="https://img.shields.io/docker/pulls/mvardin/ghaar?style=flat-square&logo=docker" />
     </a>
     <a href="#">
-        <img src="https://img.shields.io/github/license/gozargah/marzban?style=flat-square" />
+        <img src="https://img.shields.io/github/license/mvardin/ghaar?style=flat-square" />
     </a>
-    <a href="https://t.me/gozargah_marzban" target="_blank">
+    <a href="https://t.me/Ghaar" target="_blank">
         <img src="https://img.shields.io/badge/telegram-group-blue?style=flat-square&logo=telegram" />
     </a>
     <a href="#">
         <img src="https://img.shields.io/badge/twitter-commiunity-blue?style=flat-square&logo=twitter" />
     </a>
     <a href="#">
-        <img src="https://img.shields.io/github/stars/gozargah/marzban?style=social" />
+        <img src="https://img.shields.io/github/stars/mvardin/ghaar?style=social" />
     </a>
 </p>
 
@@ -54,23 +54,23 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/gozargah/marzban" target="_blank" rel="noopener noreferrer" >
-    <img src="https://github.com/Gozargah/Marzban-docs/raw/master/screenshots/preview.png" alt="Elk screenshots" width="600" height="auto">
+  <a href="https://github.com/mvardin/Ghaar" target="_blank" rel="noopener noreferrer" >
+    <img src="https://github.com/mvardin/Ghaar-docs/raw/master/screenshots/preview.png" alt="Elk screenshots" width="600" height="auto">
   </a>
 </p>
 
 
 ## فهرست مطالب
 - [بررسی اجمالی](#بررسی-اجمالی)
-  - [چرا مرزبان؟](#چرا-مرزبان)
+  - [چرا گهار؟](#چرا-گهار)
     - [امکانات](#امکانات)
 - [راهنمای نصب](#راهنمای-نصب)
 - [تنظیمات](#تنظیمات)
 - [داکیومنت](#داکیومنت)
 - [استفاده از API](#استفاده-از-api)
-- [پشتیبان گیری از مرزبان](#پشتیبان-گیری-از-مرزبان)
+- [پشتیبان گیری از گهار](#پشتیبان-گیری-از-گهار)
 - [ربات تلگرام](#ربات-تلگرام)
-- [رابط خط فرمان (CLI) مرزبان](#رابط-خط-فرمان-cli-مرزبان)
+- [رابط خط فرمان (CLI) گهار](#رابط-خط-فرمان-cli-گهار)
 - [ارسال اعلان‌ها به آدرس وبهوک](#ارسال-اعلانها-به-آدرس-وبهوک)
 - [کمک مالی](#کمک-مالی)
 - [لایسنس](#لایسنس)
@@ -79,11 +79,11 @@
 
 # بررسی اجمالی
 
-مرزبان یک نرم افزار (وب اپلیکیشن) مدیریت پروکسی است که امکان مدیریت چند صد حساب پروکسی را با قدرت و دسترسی بالا فراهم میکند. مرزبان از [Xray-core](https://github.com/XTLS/Xray-core) قدرت گرفته و با Python و React پیاده سازی شده است.
+گهار یک نرم افزار (وب اپلیکیشن) مدیریت پروکسی است که امکان مدیریت چند صد حساب پروکسی را با قدرت و دسترسی بالا فراهم میکند. گهار از [Xray-core](https://github.com/XTLS/Xray-core) قدرت گرفته و با Python و React پیاده سازی شده است.
 
-## چرا مرزبان؟
+## چرا گهار؟
 
-مرزبان دارای یک رابط کاربری ساده است که قابلیت های زیادی دارد. مرزبان امکان ایجاد چند نوع پروکسی برای کاربر ها را فراهم میکند بدون اینکه به تنظیمات پیچیده ای نیاز داشته باشید. به کمک رابط کاربری تحت وب مرزبان، شما میتوانید کاربران را مانیتور، ویرایش و در صورت نیاز، محدود کنید.
+گهار دارای یک رابط کاربری ساده است که قابلیت های زیادی دارد. گهار امکان ایجاد چند نوع پروکسی برای کاربر ها را فراهم میکند بدون اینکه به تنظیمات پیچیده ای نیاز داشته باشید. به کمک رابط کاربری تحت وب گهار، شما میتوانید کاربران را مانیتور، ویرایش و در صورت نیاز، محدود کنید.
 
 ### امکانات
 
@@ -106,37 +106,37 @@
 
 # راهنمای نصب
 
-با دستور زیر مرزبان را با دیتابیس SQLite نصب کنید:
+با دستور زیر گهار را با دیتابیس SQLite نصب کنید:
 
 ```bash
-sudo bash -c "$(curl -sL https://github.com/Gozargah/Marzban-scripts/raw/master/marzban.sh)" @ install
+sudo bash -c "$(curl -sL https://github.com/mvardin/Ghaar-scripts/raw/master/ghaar.sh)" @ install
 ```
 
-با دستور زیر مرزبان را با دیتابیس MySQL نصب کنید:
+با دستور زیر گهار را با دیتابیس MySQL نصب کنید:
 ```bash
-sudo bash -c "$(curl -sL https://github.com/Gozargah/Marzban-scripts/raw/master/marzban.sh)" @ install --database mysql
+sudo bash -c "$(curl -sL https://github.com/mvardin/Ghaar-scripts/raw/master/ghaar.sh)" @ install --database mysql
 ```
 
-با دستور زیر مرزبان را با دیتابیس MariaDB نصب کنید:
+با دستور زیر گهار را با دیتابیس MariaDB نصب کنید:
 
 ```bash
-sudo bash -c "$(curl -sL https://github.com/Gozargah/Marzban-scripts/raw/master/marzban.sh)" @ install --database mariadb
+sudo bash -c "$(curl -sL https://github.com/mvardin/Ghaar-scripts/raw/master/ghaar.sh)" @ install --database mariadb
 ```
 
 وقتی نصب تمام شد:
 
-- شما لاگ های مرزبان رو مشاهده میکنید که می‌توانید با بستن ترمینال یا فشار دادن `Ctrl+C` از آن خارج شوید
-- فایل های مرزبان در پوشه `/opt/marzban` قرار می‌گیرند
-- فایل تنظیمات در مسیر `/opt/marzban/.env` قرار می‌گیرد ([تنظیمات](#تنظیمات) را مشاهده کنید)
-- فایل های مهم (اطلاعات) مرزبان در مسیر `/usr/lib/marzban` قرار می‌گیرند
-به دلایل امنیتی، داشبورد مرزبان از طریق آیپی قابل دسترسی نیست. بنابراین، باید برای دامنه خود [گواهی SSL](https://gozargah.github.io/marzban/fa/examples/issue-ssl-certificate) بگیرید و از طریق آدرس https://YOUR_DOMAIN:8000/dashboard/ وارد داشبورد مرزبان شوید (نام دامنه خود را جایگزین YOUR_DOMAIN کنید)
-- همچنین می‌توانید از فوروارد کردن پورت SSH برای دسترسی لوکال به داشبورد مرزبان بدون دامنه استفاده کنید. نام کاربری و آیپی سرور خود را جایگزین `user@serverip` کنید و دستور زیر را اجرا کنید:
+- شما لاگ های گهار رو مشاهده میکنید که می‌توانید با بستن ترمینال یا فشار دادن `Ctrl+C` از آن خارج شوید
+- فایل های گهار در پوشه `/opt/ghaar` قرار می‌گیرند
+- فایل تنظیمات در مسیر `/opt/ghaar/.env` قرار می‌گیرد ([تنظیمات](#تنظیمات) را مشاهده کنید)
+- فایل های مهم (اطلاعات) گهار در مسیر `/usr/lib/ghaar` قرار می‌گیرند
+به دلایل امنیتی، داشبورد گهار از طریق آیپی قابل دسترسی نیست. بنابراین، باید برای دامنه خود [گواهی SSL](https://mvardin.github.io/Ghaar/fa/examples/issue-ssl-certificate) بگیرید و از طریق آدرس https://YOUR_DOMAIN:8000/dashboard/ وارد داشبورد گهار شوید (نام دامنه خود را جایگزین YOUR_DOMAIN کنید)
+- همچنین می‌توانید از فوروارد کردن پورت SSH برای دسترسی لوکال به داشبورد گهار بدون دامنه استفاده کنید. نام کاربری و آیپی سرور خود را جایگزین `user@serverip` کنید و دستور زیر را اجرا کنید:
 
 ```bash
 ssh -L 8000:localhost:8000 user@serverip
 ```
 
-در نهایت، می‌توانید لینک زیر را در مرورگر خود وارد کنید تا به داشبورد مرزبان دسترسی پیدا کنید:
+در نهایت، می‌توانید لینک زیر را در مرورگر خود وارد کنید تا به داشبورد گهار دسترسی پیدا کنید:
 
 http://localhost:8000/dashboard/
 
@@ -145,18 +145,18 @@ http://localhost:8000/dashboard/
 در مرحله بعد, باید یک ادمین سودو بسازید
 
 ```bash
-marzban cli admin create --sudo
+ghaar cli admin create --sudo
 ```
 
-تمام! حالا با این اطلاعات می‌توانید وارد مرزبان شوید
+تمام! حالا با این اطلاعات می‌توانید وارد گهار شوید
 
-برای مشاهده راهنمای اسکریپت مرزبان دستور زیر را اجرا کنید
+برای مشاهده راهنمای اسکریپت گهار دستور زیر را اجرا کنید
 
 ```bash
-marzban --help
+ghaar --help
 ```
 
-اگر مشتاق هستید که مرزبان رو با پایتون و به صورت دستی اجرا کنید، مراحل زیر را مشاهده کنید
+اگر مشتاق هستید که گهار رو با پایتون و به صورت دستی اجرا کنید، مراحل زیر را مشاهده کنید
 <details markdown="1">
 <summary><h3>نصب به صورت دستی (پیچیده)</h3></summary>
 
@@ -170,8 +170,8 @@ bash -c "$(curl -L https://github.com/XTLS/Xray-install/raw/main/install-release
 پروژه را clone کنید و dependency ها را نصب کنید. دقت کنید که نسخه پایتون شما Python>=3.8 باشد.
 
 ```bash
-git clone https://github.com/Gozargah/Marzban.git
-cd Marzban
+git clone https://github.com/mvardin/Ghaar.git
+cd Ghaar
 wget -qO- https://bootstrap.pypa.io/get-pip.py | python3 -
 python3 -m pip install -r requirements.txt
 ```
@@ -184,12 +184,12 @@ python3 -m pip install -r requirements.txt
 alembic upgrade head
 ```
 
-اگر می خواهید از `marzban-cli` استفاده کنید، باید آن را به یک فایل در `$PATH` خود لینک و قابل اجرا (executable) کنید. سپس تکمیل خودکار (auto-completion) آن را نصب کنید:
+اگر می خواهید از `ghaar-cli` استفاده کنید، باید آن را به یک فایل در `$PATH` خود لینک و قابل اجرا (executable) کنید. سپس تکمیل خودکار (auto-completion) آن را نصب کنید:
 
 ```bash
-sudo ln -s $(pwd)/marzban-cli.py /usr/bin/marzban-cli
-sudo chmod +x /usr/bin/marzban-cli
-marzban-cli completion install
+sudo ln -s $(pwd)/ghaar-cli.py /usr/bin/ghaar-cli
+sudo chmod +x /usr/bin/ghaar-cli
+ghaar-cli completion install
 ```
 
 حالا یک کپی از `.env.example` با نام `.env` بسازید و با یک ادیتور آن را باز کنید و تنظیمات دلخواه خود را انجام دهید. یه عنوان مثال نام کاربری و رمز عبور را می توانید در این فایل تغییر دهید.
@@ -201,7 +201,7 @@ nano .env
 
 > برای اطلاعات بیشتر بخش [تنظیمات](#تنظیمات) را مطالعه کنید.
 
-در انتها, مرزبان را به کمک دستور زیر اجرا کنید.
+در انتها, گهار را به کمک دستور زیر اجرا کنید.
 
 ```bash
 python3 main.py
@@ -209,8 +209,8 @@ python3 main.py
 
 اجرا با استفاده از systemctl در لینوکس
 ```
-systemctl enable /var/lib/marzban/marzban.service
-systemctl start marzban
+systemctl enable /var/lib/ghaar/ghaar.service
+systemctl start ghaar
 ```
 
 اجرا با nginx
@@ -236,7 +236,7 @@ or
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name  marzban.example.com;
+    server_name  ghaar.example.com;
 
     ssl_certificate      /etc/letsencrypt/live/example.com/fullchain.pem;
     ssl_certificate_key  /etc/letsencrypt/live/example.com/privkey.pem;
@@ -250,22 +250,22 @@ server {
 }
 ```
 
-به صورت پیشفرض مرزبان در آدرس `http://localhost:8000/dashboard` اجرا میشود. شما میتوانید با تغییر `UVICORN_HOST` و `UVICORN_PORT`، هاست و پورت را تغییر دهید.
+به صورت پیشفرض گهار در آدرس `http://localhost:8000/dashboard` اجرا میشود. شما میتوانید با تغییر `UVICORN_HOST` و `UVICORN_PORT`، هاست و پورت را تغییر دهید.
 </details>
 
 # تنظیمات
 
-> متغیر های زیر در فایل ‍`env` یا `.env` استفاده میشوند. شما می توانید با تعریف و تغییر آن ها، تنظیمات مرزبان را تغییر دهید.
+> متغیر های زیر در فایل ‍`env` یا `.env` استفاده میشوند. شما می توانید با تعریف و تغییر آن ها، تنظیمات گهار را تغییر دهید.
 
 |                                                                                                                                                  توضیحات |                                                        متغیر                                                         |
 |---------------------------------------------------------------------------------------------------------------------------------------------------------:| :------------------------------------------------------------------------------------------------------------------: |
 |                                                                                                                                       نام کاربری مدیر کل |                                                    SUDO_USERNAME                                                     |
 |                                                                                                                                         رمز عبور مدیر کل |                                                    SUDO_PASSWORD                                                     |
 |                                           آدرس دیتابیس ([بر اساس مستندات SQLAlchemy](https://docs.sqlalchemy.org/en/20/core/engines.html#database-urls)) |                                               SQLALCHEMY_DATABASE_URL                                                |
-|                                                                                               آدرس هاستی که مرزبان روی آن اجرا میشود (پیشفرض: `0.0.0.0`) |                                                     UVICORN_HOST                                                     |
-|                                                                                                       پورتی که مرزبان روی آن اجرا میشود (پیشفرض: `8000`) |                                                     UVICORN_PORT                                                     |
-|                                                                                                                اجرای مرزبان بر روی یک Unix domain socket |                                                     UVICORN_UDS                                                      |
-|                                                                                                               آدرس گواهی SSL به جهت ایمن کردن پنل مرزبان |                                                 UVICORN_SSL_CERTFILE                                                 |
+|                                                                                               آدرس هاستی که گهار روی آن اجرا میشود (پیشفرض: `0.0.0.0`) |                                                     UVICORN_HOST                                                     |
+|                                                                                                       پورتی که گهار روی آن اجرا میشود (پیشفرض: `8000`) |                                                     UVICORN_PORT                                                     |
+|                                                                                                                اجرای گهار بر روی یک Unix domain socket |                                                     UVICORN_UDS                                                      |
+|                                                                                                               آدرس گواهی SSL به جهت ایمن کردن پنل گهار |                                                 UVICORN_SSL_CERTFILE                                                 |
 |                                                                                                                                      آدرس کلید گواهی SSL |                                                 UVICORN_SSL_KEYFILE                                                  |
 |                                                          نوع گواهینامه مرجع SSL. از «خصوصی» برای آزمایش CA با امضای خود استفاده کنید (پیش‌فرض: `public`) |                                                 UVICORN_SSL_CA_TYPE                                                  |
 |                                                                                                 مسیر فایل json تنظیمات xray (پیشفرض: `xray_config.json`) |                                                      XRAY_JSON                                                       |
@@ -281,7 +281,7 @@ server {
 |                                                                                        توکن ربات تلگرام (دریافت از [@botfather](https://t.me/botfather)) |                                                  TELEGRAM_API_TOKEN                                                  |
 |                                                                           آیدی عددی ادمین در تلگرام (دریافت از [@userinfobot](https://t.me/userinfobot)) |                                                  TELEGRAM_ADMIN_ID                                                   |
 |                                                                                                                                اجرای ربات از طریق پروکسی |                                                  TELEGRAM_PROXY_URL                                                  |
-|                                                             مدت زمان انقضا توکن دسترسی به پنل مرزبان, `0` به معنای بدون تاریخ انقضا است (پیشفرض: `1440`) |                                           JWT_ACCESS_TOKEN_EXPIRE_MINUTES                                            |
+|                                                             مدت زمان انقضا توکن دسترسی به پنل گهار, `0` به معنای بدون تاریخ انقضا است (پیشفرض: `1440`) |                                           JWT_ACCESS_TOKEN_EXPIRE_MINUTES                                            |
 |                                                                                        فعال سازی داکیومنتیشن به آدرس `/docs` و `/redoc`(پیشفرض: `False`) |                                                         DOCS                                                         |
 |                                                                                                      فعالسازی حالت توسعه (development) (پیشفرض: `False`) |                                                        DEBUG                                                         |
 |                                  آدرس webhook که تغییرات حالت یک کاربر به آن ارسال می‌شوند. اگر این متغیر مقدار داشته باشد، ارسال پیام‌ها انجام می‌شوند. |                                                    WEBHOOK_ADDRESS                                                   |
@@ -299,40 +299,40 @@ server {
 
 
 # داکیومنت
-[داکیومنت مرزبان](https://gozargah.github.io/marzban) تمامی آموزش‌های ضروری برای شروع را فراهم می‌کند و در سه زبان فارسی، انگلیسی و روسی در دسترس است. این داکیومنت نیاز به تلاش زیادی دارد تا تمامی جنبه‌های پروژه را به طور کامل پوشش دهد. ما از کمک و همکاری شما برای بهبود آن استقبال و قدردانی می‌کنیم. می‌توانید در این صفحه [گیت‌هاب](https://github.com/Gozargah/gozargah.github.io) مشارکت کنید.
+[داکیومنت گهار](https://mvardin.github.io/Ghaar) تمامی آموزش‌های ضروری برای شروع را فراهم می‌کند و در سه زبان فارسی، انگلیسی و روسی در دسترس است. این داکیومنت نیاز به تلاش زیادی دارد تا تمامی جنبه‌های پروژه را به طور کامل پوشش دهد. ما از کمک و همکاری شما برای بهبود آن استقبال و قدردانی می‌کنیم. می‌توانید در این صفحه [گیت‌هاب](https://github.com/mvardin/Ghaar) مشارکت کنید.
 
 # استفاده از API
-مرزبان به توسعه دهندگانAPI REST ارائه می دهد. برای مشاهده اسناد API در قالب Swagger UI یا ReDoc، متغیر `DOCS=True` را در تنظیمات خود ست کنید و در مرورگر به مسیر `/docs` و `/redoc` بروید.
+گهار به توسعه دهندگانAPI REST ارائه می دهد. برای مشاهده اسناد API در قالب Swagger UI یا ReDoc، متغیر `DOCS=True` را در تنظیمات خود ست کنید و در مرورگر به مسیر `/docs` و `/redoc` بروید.
 
 
-# پشتیبان گیری از مرزبان
-بهتر است همیشه از فایل های مرزبان خود نسخه پشتیبان تهیه کنید تا در صورت خرابی سیستم یا حذف تصادفی اطلاعات از دست نروند. مراحل تهیه نسخه پشتیبان از مرزبان به شرح زیر است:
+# پشتیبان گیری از گهار
+بهتر است همیشه از فایل های گهار خود نسخه پشتیبان تهیه کنید تا در صورت خرابی سیستم یا حذف تصادفی اطلاعات از دست نروند. مراحل تهیه نسخه پشتیبان از گهار به شرح زیر است:
 
-1. به طور پیش فرض، تمام فایل های مهم مرزبان در `/var/lib/marzban` ذخیره می شوند (در نسخه داکر). کل پوشه `/var/lib/marzban` را در یک مکان پشتیبان مورد نظر خود، مانند هارد دیسک خارجی یا فضای ذخیره سازی ابری کپی کنید.
+1. به طور پیش فرض، تمام فایل های مهم گهار در `/var/lib/ghaar` ذخیره می شوند (در نسخه داکر). کل پوشه `/var/lib/ghaar` را در یک مکان پشتیبان مورد نظر خود، مانند هارد دیسک خارجی یا فضای ذخیره سازی ابری کپی کنید.
 2. علاوه بر این، مطمئن شوید که از فایل env خود که حاوی متغیرهای تنظیمات شما است و همچنین فایل پیکربندی Xray خود نسخه پشتیبان تهیه کنید.
 
-خدمات پشتیبان‌گیری مرزبان به طور کارآمد تمام فایل‌های ضروری را فشرده کرده و آن‌ها را به ربات تلگرام مشخص شده شما ارسال می‌کند. این خدمات از پایگاه‌های داده SQLite، MySQL و MariaDB پشتیبانی می‌کند. یکی از ویژگی‌های اصلی آن، خودکار بودن است که به شما اجازه می‌دهد تا پشتیبان‌گیری‌ها را هر ساعت برنامه‌ریزی کنید. محدودیتی در مورد محدودیت‌های آپلود تلگرام برای ربات‌ها وجود ندارد؛ اگر فایل شما بزرگتر از میزان محدودیت تلگرام باشد، به دو یا چند بخش تقسیم شده و ارسال می‌شود. علاوه بر این، شما می‌توانید در هر زمان پشتیبان‌گیری فوری انجام دهید.
+خدمات پشتیبان‌گیری گهار به طور کارآمد تمام فایل‌های ضروری را فشرده کرده و آن‌ها را به ربات تلگرام مشخص شده شما ارسال می‌کند. این خدمات از پایگاه‌های داده SQLite، MySQL و MariaDB پشتیبانی می‌کند. یکی از ویژگی‌های اصلی آن، خودکار بودن است که به شما اجازه می‌دهد تا پشتیبان‌گیری‌ها را هر ساعت برنامه‌ریزی کنید. محدودیتی در مورد محدودیت‌های آپلود تلگرام برای ربات‌ها وجود ندارد؛ اگر فایل شما بزرگتر از میزان محدودیت تلگرام باشد، به دو یا چند بخش تقسیم شده و ارسال می‌شود. علاوه بر این، شما می‌توانید در هر زمان پشتیبان‌گیری فوری انجام دهید.
 
-نصب آخرین ورژن مرزبان کامند:
+نصب آخرین ورژن گهار کامند:
 ```bash
-sudo bash -c "$(curl -sL https://github.com/Gozargah/Marzban-scripts/raw/master/marzban.sh)" @ install-script
+sudo bash -c "$(curl -sL https://github.com/mvardin/Ghaar-scripts/raw/master/ghaar.sh)" @ install-script
 ```
 
 راه‌اندازی سرویس پشتیبان گیری:
 ```bash
-marzban backup-service
+ghaar backup-service
 ```
 
 پشتیبان گیری فوری:
 ```bash
-marzban backup
+ghaar backup
 ```
 
-با انجام این مراحل، می توانید اطمینان حاصل کنید که از تمام فایل ها و داده های مرزبان خود یک نسخه پشتیبان تهیه کرده اید. به خاطر داشته باشید که نسخه های پشتیبان خود را به طور مرتب به روز کنید تا آنها را به روز نگه دارید.
+با انجام این مراحل، می توانید اطمینان حاصل کنید که از تمام فایل ها و داده های گهار خود یک نسخه پشتیبان تهیه کرده اید. به خاطر داشته باشید که نسخه های پشتیبان خود را به طور مرتب به روز کنید تا آنها را به روز نگه دارید.
 
 
 # ربات تلگرام
-مرزبان دارای یک ربات تلگرام داخلی است که می تواند مدیریت سرور، ایجاد و حذف کاربر و ارسال نوتیفیکیشن را انجام دهد. این ربات را می توان با انجام چند مرحله ساده به راحتی فعال کرد
+گهار دارای یک ربات تلگرام داخلی است که می تواند مدیریت سرور، ایجاد و حذف کاربر و ارسال نوتیفیکیشن را انجام دهد. این ربات را می توان با انجام چند مرحله ساده به راحتی فعال کرد
 
 برای فعال کردن ربات تلگرام:
 
@@ -340,28 +340,28 @@ marzban backup
 2. همینطور، متغیر`TELEGRAM_ADMIN_ID` را به شناسه عددی حساب تلگرام خود تنظیم کنید. شما می‌توانید شناسه خود را از [@userinfobot](https://t.me/userinfobot) دریافت کنید.
 
 
-# رابط خط فرمان (CLI) مرزبان
-مرزبان دارای یک رابط خط فرمان (Command Line Interface / CLI) داخلی است که به مدیران اجازه می دهد با مرزبان ارتباط مستقیم داشته باشند.
+# رابط خط فرمان (CLI) گهار
+گهار دارای یک رابط خط فرمان (Command Line Interface / CLI) داخلی است که به مدیران اجازه می دهد با گهار ارتباط مستقیم داشته باشند.
 
-اگر از Docker برای مرزبان استفاده می کنید، بهتر است از دستور های `docker exec` یا `docker-compose exec` استفاده کنید تا به پوسته (shell) تعاملی کانتینر مرزبان دسترسی پیدا کنید.
+اگر از Docker برای گهار استفاده می کنید، بهتر است از دستور های `docker exec` یا `docker-compose exec` استفاده کنید تا به پوسته (shell) تعاملی کانتینر گهار دسترسی پیدا کنید.
 
-برای مثال، به پوشه ی `docker-compose.yml` مرزبان بروید و دستور زیر را اجرا کنید:
+برای مثال، به پوشه ی `docker-compose.yml` گهار بروید و دستور زیر را اجرا کنید:
 
 ```bash
-$ sudo docker-compose exec -it marzban bash
+$ sudo docker-compose exec -it ghaar bash
 ```
 
-رابط خط فرمان (CLI) مرزبان از طریق دستور `marzban-cli` هرکجا در دسترس خواهد بود!
+رابط خط فرمان (CLI) گهار از طریق دستور `ghaar-cli` هرکجا در دسترس خواهد بود!
 
-برای کسب اطلاعات بیشتر می توانید [مستندات CLI مرزبان](./cli/README.md) را مطالعه کنید.
+برای کسب اطلاعات بیشتر می توانید [مستندات CLI گهار](./cli/README.md) را مطالعه کنید.
 
 
 # ارسال اعلان‌ها به آدرس وبهوک
-شما می‌توانید آدرسی را برای مرزبان فراهم کنید تا تغییرات کاربران را به صورت اعلان برای شما ارسال کند.
+شما می‌توانید آدرسی را برای گهار فراهم کنید تا تغییرات کاربران را به صورت اعلان برای شما ارسال کند.
 
 اعلان‌ها به صورت یک درخواست POST به آدرسی که در `WEBHOOK_ADDRESS` فراهم شده به همراه مقدار تعیین شده در `WEBHOOK_SECRET` به عنوان `x-webhook-secret` در header درخواست ارسال می‌شوند.
 
-نمونه‌ای از درخواست ارسال شده توسط مرزبان:
+نمونه‌ای از درخواست ارسال شده توسط گهار:
 
 ```
 Headers:
@@ -377,14 +377,14 @@ Content-Type: application/json
 
 
 Body:
-{"username": "marzban_test_user", "action": "user_updated", "enqueued_at": 1680506457.636369, "tries": 0}
+{"username": "ghaar_test_user", "action": "user_updated", "enqueued_at": 1680506457.636369, "tries": 0}
 ```
 
-انواع مختلف actionهایی که مرزبان ارسال می‌کند: `user_created`, `user_updated`, `user_deleted`, `user_limited`, `user_expired`, `user_disabled`, `user_enabled`
+انواع مختلف actionهایی که گهار ارسال می‌کند: `user_created`, `user_updated`, `user_deleted`, `user_limited`, `user_expired`, `user_disabled`, `user_enabled`
 
 
 # کمک مالی
-اگر مرزبان را برای شما مفید بوده و می‌خواهید از توسعه آن حمایت کنید، می‌توانید در یکی از طریق یکی از شبکه های کریپتو زیر کمک مالی کنید:
+اگر گهار را برای شما مفید بوده و می‌خواهید از توسعه آن حمایت کنید، می‌توانید در یکی از طریق یکی از شبکه های کریپتو زیر کمک مالی کنید:
 
 - شبکه TRON (TRX): `TX8kJoDcowQPBFTYHAJR36GyoUKP1Xwzkb`
 - شبکه ETH، BNB، MATIC: `0xFdc9ad32454FA4fc4733270FCc12ddBFb68b83F7`
@@ -402,16 +402,16 @@ Body:
 
 
 # مشارکت در توسعه
-این ❤️‍🔥 تقدیم به همه‌ی کسایی که در توسعه مرزبان مشارکت می‌کنند! اگر می‌خواهید مشارکت داشته باشید، لطفاً [دستورالعمل‌های مشارکت](CONTRIBUTING.md) ما را بررسی کنید و در صورت تمایل Pull Request ارسال کنید یا یک Issue  باز کنید. همچنین از شما برای پیوستن به گروه [تلگرام](https://t.me/gozargah_marzban) ما برای حمایت یا کمک به راهنمایی استقبال می کنیم.
+این ❤️‍🔥 تقدیم به همه‌ی کسایی که در توسعه گهار مشارکت می‌کنند! اگر می‌خواهید مشارکت داشته باشید، لطفاً [دستورالعمل‌های مشارکت](CONTRIBUTING.md) ما را بررسی کنید و در صورت تمایل Pull Request ارسال کنید یا یک Issue  باز کنید. همچنین از شما برای پیوستن به گروه [تلگرام](https://t.me/Ghaar) ما برای حمایت یا کمک به راهنمایی استقبال می کنیم.
 
-لطفا اگر امکانش رو دارید، با بررسی [لیست کار ها](https://github.com/gozargah/marzban/issues) به ما در بهبود مرزبان کمک کنید. کمک های شما با آغوش باز پذیرفته میشه.
+لطفا اگر امکانش رو دارید، با بررسی [لیست کار ها](https://github.com/mvardin/Ghaar/issues) به ما در بهبود گهار کمک کنید. کمک های شما با آغوش باز پذیرفته میشه.
 
 <p align="center">
-با تشکر از همه همکارانی که به بهبود مرزبان کمک کردند:
+با تشکر از همه همکارانی که به بهبود گهار کمک کردند:
 </p>
 <p align="center">
-<a href="https://github.com/Gozargah/Marzban/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Gozargah/Marzban" />
+<a href="https://github.com/mvardin/Ghaar/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=mvardin/Ghaar" />
 </a>
 </p>
 <p align="center">

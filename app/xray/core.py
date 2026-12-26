@@ -6,6 +6,7 @@ from collections import deque
 from contextlib import contextmanager
 
 from app import logger
+from app.utils.session_tracker import parse_xray_access_log, record_user_activity
 from app.xray.config import XRayConfig
 from config import DEBUG
 
@@ -52,6 +53,14 @@ class XRayCore:
             }
 
     def __capture_process_logs(self):
+        def track_access_log(line: str):
+            parsed = parse_xray_access_log(line)
+            if parsed:
+                try:
+                    record_user_activity(**parsed)
+                except Exception as exc:
+                    logger.debug(f"Failed to record user session from access log: {exc}")
+
         def capture_and_debug_log():
             while self.process:
                 output = self.process.stdout.readline()
@@ -60,6 +69,7 @@ class XRayCore:
                     self._logs_buffer.append(output)
                     for buf in list(self._temp_log_buffers.values()):
                         buf.append(output)
+                    track_access_log(output)
                     logger.debug(output)
 
                 elif not self.process or self.process.poll() is not None:
@@ -73,6 +83,7 @@ class XRayCore:
                     self._logs_buffer.append(output)
                     for buf in list(self._temp_log_buffers.values()):
                         buf.append(output)
+                    track_access_log(output)
 
                 elif not self.process or self.process.poll() is not None:
                     break

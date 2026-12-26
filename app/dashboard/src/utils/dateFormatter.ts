@@ -59,3 +59,34 @@ export const relativeExpiryDate = (expiryDate: number | null | undefined) => {
   }
   return dateInfo;
 };
+
+export const formatDuration = (
+  seconds: number | null | undefined
+): string => {
+  if (seconds === null || seconds === undefined) return "-";
+  const safeSeconds = Math.max(0, Math.floor(seconds));
+  const days = Math.floor(safeSeconds / 86400);
+  const hours = Math.floor((safeSeconds % 86400) / 3600);
+  const minutes = Math.floor((safeSeconds % 3600) / 60);
+  const secs = safeSeconds % 60;
+  if (days > 0) {
+    return `${days}d ${hours}h ${minutes}m`;
+  }
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`;
+  }
+  if (minutes > 0) {
+    return `${minutes}m ${secs}s`;
+  }
+  return `${secs}s`;
+};
+
+export const formatUtcDateTime = (value: string | null | undefined): string => {
+  if (!value) return "-";
+  return dayjs.utc(value).local().format("YYYY-MM-DD HH:mm:ss");
+};
+
+export const formatLocalDateTime = (value: string | null | undefined): string => {
+  if (!value) return "-";
+  return dayjs(value).format("YYYY-MM-DD HH:mm");
+};

@@ -1,13 +1,13 @@
 <p align="center">
-  <a href="https://github.com/gozargah/marzban" target="_blank" rel="noopener noreferrer">
+  <a href="https://github.com/mvardin/Ghaar" target="_blank" rel="noopener noreferrer">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/Gozargah/Marzban-docs/raw/master/screenshots/logo-dark.png">
-      <img width="160" height="160" src="https://github.com/Gozargah/Marzban-docs/raw/master/screenshots/logo-light.png">
+      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/mvardin/Ghaar-docs/raw/master/screenshots/logo-dark.png">
+      <img width="160" height="160" src="https://github.com/mvardin/Ghaar-docs/raw/master/screenshots/logo-light.png">
     </picture>
   </a>
 </p>
 
-<h1 align="center"/>Marzban</h1>
+<h1 align="center"/>Ghaar</h1>
 
 <p align="center">
     Унифицированное решение с графическим интерфейсом, устойчивое к цензуре, на базе <a href="https://github.com/XTLS/Xray-core">Xray</a>
@@ -16,22 +16,22 @@
 <br/>
 <p align="center">
     <a href="#">
-        <img src="https://img.shields.io/github/actions/workflow/status/gozargah/marzban/build.yml?style=flat-square" />
+        <img src="https://img.shields.io/github/actions/workflow/status/mvardin/ghaar/build.yml?style=flat-square" />
     </a>
-    <a href="https://hub.docker.com/r/gozargah/marzban" target="_blank">
-        <img src="https://img.shields.io/docker/pulls/gozargah/marzban?style=flat-square&logo=docker" />
+    <a href="https://hub.docker.com/r/mvardin/ghaar" target="_blank">
+        <img src="https://img.shields.io/docker/pulls/mvardin/ghaar?style=flat-square&logo=docker" />
     </a>
     <a href="#">
-        <img src="https://img.shields.io/github/license/gozargah/marzban?style=flat-square" />
+        <img src="https://img.shields.io/github/license/mvardin/ghaar?style=flat-square" />
     </a>
-    <a href="https://t.me/gozargah_marzban" target="_blank">
+    <a href="https://t.me/Ghaar" target="_blank">
         <img src="https://img.shields.io/badge/telegram-group-blue?style=flat-square&logo=telegram" />
     </a>
     <a href="#">
         <img src="https://img.shields.io/badge/twitter-commiunity-blue?style=flat-square&logo=twitter" />
     </a>
     <a href="#">
-        <img src="https://img.shields.io/github/stars/gozargah/marzban?style=social" />
+        <img src="https://img.shields.io/github/stars/mvardin/ghaar?style=social" />
     </a>
 </p>
 
@@ -54,15 +54,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/gozargah/marzban" target="_blank" rel="noopener noreferrer" >
-    <img src="https://github.com/Gozargah/Marzban-docs/raw/master/screenshots/preview.png" alt="Marzban screenshots" width="600" height="auto">
+  <a href="https://github.com/mvardin/Ghaar" target="_blank" rel="noopener noreferrer" >
+    <img src="https://github.com/mvardin/Ghaar-docs/raw/master/screenshots/preview.png" alt="Ghaar screenshots" width="600" height="auto">
   </a>
 </p>
 
 ## Оглавление
 
 - [Введение](#введение)
-  - [Почему Marzban?](#почему-marzban)
+  - [Почему Ghaar?](#почему-ghaar)
     - [Функции](#функции)
 - [Руководство по установке](#руководство-по-установке)
 - [Конфигурация](#конфигурация)
@@ -70,8 +70,8 @@
 - [API](#api)
 - [Backup](#backup)
 - [Telegram Bot](#telegram-bot)
-- [Marzban CLI](#marzban-cli)
-- [Marzban Node](#marzban-node)
+- [Ghaar CLI](#ghaar-cli)
+- [Ghaar Node](#ghaar-node)
 - [Webhook уведомления](#webhook-уведомления)
 - [Поддержка](#поддержка)
 - [Лицензия](#лицензия)
@@ -79,17 +79,17 @@
 
 # Введение
 
-Marzban (Персидское слово "Пограничник" - произносится /mærz'ban/) — это инструмент управления прокси-серверами, который предоставляет простой и удобный пользовательский интерфейс для управления сотнями учетных записей прокси на базе [Xray-core](https://github.com/XTLS/Xray-core) и созданный с использованием Python и ReactJS.
+Ghaar (Персидское слово "Пограничник" - произносится /mærz'ban/) — это инструмент управления прокси-серверами, который предоставляет простой и удобный пользовательский интерфейс для управления сотнями учетных записей прокси на базе [Xray-core](https://github.com/XTLS/Xray-core) и созданный с использованием Python и ReactJS.
 
-## Почему Marzban?
+## Почему Ghaar?
 
-Marzban удобен в использовании, многофункционален и надежен. Он позволяет создавать различные прокси для пользователей без сложной настройки. С помощью встроенного веб-интерфейса можно контролировать, изменять и ограничивать пользователей.
+Ghaar удобен в использовании, многофункционален и надежен. Он позволяет создавать различные прокси для пользователей без сложной настройки. С помощью встроенного веб-интерфейса можно контролировать, изменять и ограничивать пользователей.
 
 ### Функции
 
 - Готовый **Web UI**
 - **REST API** бэкэнд
-- Поддержка [**множества узлов**](#marzban-node) (для распределения инфраструктуры и масштабируемости)
+- Поддержка [**множества узлов**](#ghaar-node) (для распределения инфраструктуры и масштабируемости)
 - Поддержка протоколов **Vmess**, **VLESS**, **Trojan** и **Shadowsocks**
 - Возможность активации **нескольких протоколов** для каждого пользователя
 - **Несколько пользователей** на одном inbound
@@ -108,53 +108,53 @@ Marzban удобен в использовании, многофункциона
 
 # Руководство по установке
 
-Установка Marzban с базой данных SQLite (по умолчанию):
+Установка Ghaar с базой данных SQLite (по умолчанию):
 
 ```bash
-sudo bash -c "$(curl -sL https://github.com/Gozargah/Marzban-scripts/raw/master/marzban.sh)" @ install
+sudo bash -c "$(curl -sL https://github.com/mvardin/Ghaar-scripts/raw/master/ghaar.sh)" @ install
 ```
 
-Установка Marzban с базой данных MySQL:
+Установка Ghaar с базой данных MySQL:
 
 ```bash
-sudo bash -c "$(curl -sL https://github.com/Gozargah/Marzban-scripts/raw/master/marzban.sh)" @ install --database mysql
+sudo bash -c "$(curl -sL https://github.com/mvardin/Ghaar-scripts/raw/master/ghaar.sh)" @ install --database mysql
 ```
 
-Установка Marzban с базой данных MariaDB:
+Установка Ghaar с базой данных MariaDB:
 ```bash
-sudo bash -c "$(curl -sL https://github.com/Gozargah/Marzban-scripts/raw/master/marzban.sh)" @ install --database mariadb
+sudo bash -c "$(curl -sL https://github.com/mvardin/Ghaar-scripts/raw/master/ghaar.sh)" @ install --database mariadb
 ```
 
 Когда установка будет завершена:
 - Вы увидите логи, которые можно остановить, нажав `Ctrl+C` или закрыв терминал.
-- Файлы Marzban будут размещены по адресу `/opt/marzban`.
-- Файл конфигурации будет размещен по адресу `/opt/marzban/.env` (см. [Конфигурация](#конфигурация)).
-- Файлы с данными будут размещены по адресу `/var/lib/marzban`.
-- По соображениям безопасности, панель управления Marzban недоступна через IP-адрес. Поэтому вам необходимо [получить SSL-сертификат](https://gozargah.github.io/marzban/ru/examples/issue-ssl-certificate) и получить доступ к панели управления Marzban, открыв веб-браузер и перейдя по адресу `https://YOUR_DOMAIN:8000/dashboard/` (замените YOUR_DOMAIN на ваш фактический домен).
-- Вы также можете использовать перенаправление портов SSH для локального доступа к панели управления Marzban без домена. Замените `user@serverip` на ваше фактическое имя пользователя SSH и IP-адрес сервера и выполните следующую команду:
+- Файлы Ghaar будут размещены по адресу `/opt/ghaar`.
+- Файл конфигурации будет размещен по адресу `/opt/ghaar/.env` (см. [Конфигурация](#конфигурация)).
+- Файлы с данными будут размещены по адресу `/var/lib/ghaar`.
+- По соображениям безопасности, панель управления Ghaar недоступна через IP-адрес. Поэтому вам необходимо [получить SSL-сертификат](https://mvardin.github.io/Ghaar/ru/examples/issue-ssl-certificate) и получить доступ к панели управления Ghaar, открыв веб-браузер и перейдя по адресу `https://YOUR_DOMAIN:8000/dashboard/` (замените YOUR_DOMAIN на ваш фактический домен).
+- Вы также можете использовать перенаправление портов SSH для локального доступа к панели управления Ghaar без домена. Замените `user@serverip` на ваше фактическое имя пользователя SSH и IP-адрес сервера и выполните следующую команду:
 
 ```bash
 ssh -L 8000:localhost:8000 user@serverip
 ```
 
-Наконец, введите следующую ссылку в ваш браузер, чтобы получить доступ к панели управления Marzban:
+Наконец, введите следующую ссылку в ваш браузер, чтобы получить доступ к панели управления Ghaar:
 
 http://localhost:8000/dashboard/
 
 Вы потеряете доступ к панели управления, как только закроете терминал SSH. Поэтому этот метод рекомендуется использовать только для тестирования.
 
-Далее, Вам нужно создать главного администратора для входа в панель управления Marzban, выполнив следующую команду: 
+Далее, Вам нужно создать главного администратора для входа в панель управления Ghaar, выполнив следующую команду: 
 
 ```bash
-marzban cli admin create --sudo
+ghaar cli admin create --sudo
 ```
 
 Готово! Теперь Вы можете войти, используя данные своей учетной записи.
 
-Для того, чтобы увидеть справочное сообщение от скрипта Marzban, выполните команду:
+Для того, чтобы увидеть справочное сообщение от скрипта Ghaar, выполните команду:
 
 ```bash
-marzban --help
+ghaar --help
 ```
 
 Если Вы хотите запустить проект, используя его исходный код, обратитесь к разделу ниже
@@ -172,8 +172,8 @@ bash -c "$(curl -L https://github.com/XTLS/Xray-install/raw/main/install-release
 Клонируйте этот проект и установите зависимости (Вам нужен Python >= 3.8):
 
 ```bash
-git clone https://github.com/Gozargah/Marzban.git
-cd Marzban
+git clone https://github.com/mvardin/Ghaar.git
+cd Ghaar
 wget -qO- https://bootstrap.pypa.io/get-pip.py | python3 -
 python3 -m pip install -r requirements.txt
 ```
@@ -186,12 +186,12 @@ python3 -m pip install -r requirements.txt
 alembic upgrade head
 ```
 
-Если Вы хотите использовать `marzban-cli`, необходимо связать его с файлом в `$PATH`, сделать его исполняемым и установить:
+Если Вы хотите использовать `ghaar-cli`, необходимо связать его с файлом в `$PATH`, сделать его исполняемым и установить:
 
 ```bash
-sudo ln -s $(pwd)/marzban-cli.py /usr/bin/marzban-cli
-sudo chmod +x /usr/bin/marzban-cli
-marzban-cli completion install
+sudo ln -s $(pwd)/ghaar-cli.py /usr/bin/ghaar-cli
+sudo chmod +x /usr/bin/ghaar-cli
+ghaar-cli completion install
 ```
 
 Теперь настало время настройки.
@@ -213,11 +213,11 @@ nano .env
 python3 main.py
 ```
 
-Для запуска с помощью linux systemctl (скопируйте файл marzban.service в `/var/lib/marzban/marzban.service`):
+Для запуска с помощью linux systemctl (скопируйте файл ghaar.service в `/var/lib/ghaar/ghaar.service`):
 
 ```
-systemctl enable /var/lib/marzban/marzban.service
-systemctl start marzban
+systemctl enable /var/lib/ghaar/ghaar.service
+systemctl start ghaar
 ```
 
 Для использования с nginx:
@@ -239,13 +239,13 @@ server {
     }
 
     # xray-core ws-path: /
-    # client ws-path: /marzban/me/2087
+    # client ws-path: /ghaar/me/2087
     #
     # All traffic is proxed through port 443, and send to the xray port(2087, 2088 etc.).
-    # The '/marzban' in location regex path can changed any characters by yourself.
+    # The '/ghaar' in location regex path can changed any characters by yourself.
     #
     # /${path}/${username}/${xray-port}
-    location ~* /marzban/.+/(.+)$ {
+    location ~* /ghaar/.+/(.+)$ {
         proxy_redirect off;
         proxy_pass http://127.0.0.1:$1/;
         proxy_http_version 1.1;
@@ -264,7 +264,7 @@ server {
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name  marzban.example.com;
+    server_name  ghaar.example.com;
 
     ssl_certificate      /etc/letsencrypt/live/example.com/fullchain.pem;
     ssl_certificate_key  /etc/letsencrypt/live/example.com/privkey.pem;
@@ -327,75 +327,75 @@ server {
 
 # документация
 
-[Документация Marzban](https://gozargah.github.io/marzban/ru/) предоставляет все необходимые руководства для начала работы и доступна на трех языках: фарси, английском и русском. Для полного охвата всех аспектов проекта требуется значительное количество усилий. Мы приветствуем и ценим ваш вклад в улучшение документации. Вы можете внести свой вклад в этот [репозиторий на GitHub](https://github.com/Gozargah/gozargah.github.io).
+[Документация Ghaar](https://mvardin.github.io/Ghaar/ru/) предоставляет все необходимые руководства для начала работы и доступна на трех языках: фарси, английском и русском. Для полного охвата всех аспектов проекта требуется значительное количество усилий. Мы приветствуем и ценим ваш вклад в улучшение документации. Вы можете внести свой вклад в этот [репозиторий на GitHub](https://github.com/mvardin/Ghaar).
 
 # API
 
-Marzban предоставляет REST API, позволяющий разработчикам программно взаимодействовать с сервисами Marzban. Для просмотра документации по API в Swagger UI или ReDoc установите  переменную `DOCS=True` и перейдите по ссылкам `/docs` и `/redoc`.
+Ghaar предоставляет REST API, позволяющий разработчикам программно взаимодействовать с сервисами Ghaar. Для просмотра документации по API в Swagger UI или ReDoc установите  переменную `DOCS=True` и перейдите по ссылкам `/docs` и `/redoc`.
 
 # Backup
 
-Всегда полезно регулярно создавать резервные копии файлов Marzban, чтобы предотвратить потерю данных в случае системных сбоев или случайного удаления. Ниже приведены шаги для создания резервной копии Marzban:
+Всегда полезно регулярно создавать резервные копии файлов Ghaar, чтобы предотвратить потерю данных в случае системных сбоев или случайного удаления. Ниже приведены шаги для создания резервной копии Ghaar:
 
-1. По умолчанию все важные файлы Marzban сохраняются в папке `/var/lib/marzban` (в версиях Docker). Скопируйте весь каталог `/var/lib/marzban` в выбранное вами место резервного копирования, например на внешний жесткий диск или в облачное хранилище.
-2. Кроме того, не забудьте сделать резервную копию файла env, содержащего переменные конфигурации, а также файла конфигурации Xray. Если вы устанавливали Marzban с помощью marzban-scripts (рекомендуемый подход к установке), то env и другие конфигурации должны находиться в каталоге `/opt/marzban/`.
+1. По умолчанию все важные файлы Ghaar сохраняются в папке `/var/lib/ghaar` (в версиях Docker). Скопируйте весь каталог `/var/lib/ghaar` в выбранное вами место резервного копирования, например на внешний жесткий диск или в облачное хранилище.
+2. Кроме того, не забудьте сделать резервную копию файла env, содержащего переменные конфигурации, а также файла конфигурации Xray. Если вы устанавливали Ghaar с помощью ghaar-scripts (рекомендуемый подход к установке), то env и другие конфигурации должны находиться в каталоге `/opt/ghaar/`.
 
-Выполнив эти действия, вы сможете обеспечить резервное копирование всех файлов и данных Marzban, а также переменных конфигурации и конфигурации Xray на случай, если в будущем потребуется их восстановить. Не забывайте регулярно обновлять резервные копии, чтобы поддерживать их в актуальном состоянии.
+Выполнив эти действия, вы сможете обеспечить резервное копирование всех файлов и данных Ghaar, а также переменных конфигурации и конфигурации Xray на случай, если в будущем потребуется их восстановить. Не забывайте регулярно обновлять резервные копии, чтобы поддерживать их в актуальном состоянии.
 
 # Telegram Bot
 
-Marzban поставляется с встроенным ботом Telegram, который может управлять сервером, создавать и удалять пользователей, а также отправлять уведомления. Этот бот можно легко включить, выполнив несколько простых шагов, и он предоставляет удобный способ взаимодействия с Marzban без необходимости каждый раз заходить на сервер.
+Ghaar поставляется с встроенным ботом Telegram, который может управлять сервером, создавать и удалять пользователей, а также отправлять уведомления. Этот бот можно легко включить, выполнив несколько простых шагов, и он предоставляет удобный способ взаимодействия с Ghaar без необходимости каждый раз заходить на сервер.
 
 Чтобы включить Telegram-бота, выполните следующие действия:
 
 1. установите `TELEGRAM_API_TOKEN` в качестве API-токена вашего бота.
 2. установите `TELEGRAM_ADMIN_ID` в качестве цифрового ID вашего Telegram-аккаунта, который вы можете получить от [@userinfobot](https://t.me/userinfobot)
 
-Сервис резервного копирования Marzban эффективно архивирует все необходимые файлы и отправляет их вашему указанному Telegram-боту. Он поддерживает базы данных SQLite, MySQL и MariaDB. Одной из ключевых особенностей является автоматизация, позволяющая настроить расписание резервного копирования, например, каждый час. При этом ограничений на размер файлов для загрузки в Telegram через бота нет: если файл превышает лимит, он будет автоматически разделен и отправлен частями. Также можно запустить резервное копирование вручную в любой момент.
+Сервис резервного копирования Ghaar эффективно архивирует все необходимые файлы и отправляет их вашему указанному Telegram-боту. Он поддерживает базы данных SQLite, MySQL и MariaDB. Одной из ключевых особенностей является автоматизация, позволяющая настроить расписание резервного копирования, например, каждый час. При этом ограничений на размер файлов для загрузки в Telegram через бота нет: если файл превышает лимит, он будет автоматически разделен и отправлен частями. Также можно запустить резервное копирование вручную в любой момент.
 
-Установка последней версии Marzban:
+Установка последней версии Ghaar:
 
 ```bash
-sudo bash -c "$(curl -sL https://github.com/Gozargah/Marzban-scripts/raw/master/marzban.sh)" @ install-script
+sudo bash -c "$(curl -sL https://github.com/mvardin/Ghaar-scripts/raw/master/ghaar.sh)" @ install-script
 ```
 
 Настройка сервиса резервного копирования:
 
 ```bash
-marzban backup-service
+ghaar backup-service
 ```
 
 Мгновенное резервное копирование:
 
 ```bash
-marzban backup
+ghaar backup
 ```
 
-# Marzban CLI
+# Ghaar CLI
 
-Marzban поставляется с встроенным CLI под названием `marzban-cli`, который позволяет администраторам напрямую взаимодействовать с ним.
+Ghaar поставляется с встроенным CLI под названием `ghaar-cli`, который позволяет администраторам напрямую взаимодействовать с ним.
 
-Если вы установили Marzban с помощью скрипта установки, то доступ к командам cli можно получить, выполнив команду:
+Если вы установили Ghaar с помощью скрипта установки, то доступ к командам cli можно получить, выполнив команду:
 
 ```bash
-marzban cli [OPTIONS] COMMAND [ARGS]...
+ghaar cli [OPTIONS] COMMAND [ARGS]...
 ```
 
-Для получения дополнительной информации можно ознакомиться с [документацией по Marzban CLI](./cli/README.md).
+Для получения дополнительной информации можно ознакомиться с [документацией по Ghaar CLI](./cli/README.md).
 
-# Marzban Node
+# Ghaar Node
 
-Проект Marzban представляет [Marzban-node](https://github.com/gozargah/marzban-node), который помогает Вам в распределении инфраструктуры. С помощью Marzban-node можно распределить инфраструктуру по нескольким узлам, получив такие преимущества, как высокая доступность, масштабируемость и гибкость. Marzban-node позволяет пользователям подключаться к различным серверам, предоставляя им гибкость в выборе, а не ограничиваться только одним сервером.
-Более подробная информация и инструкции по установке приведены в [официальной документации Marzban-node](https://github.com/gozargah/marzban-node).
+Проект Ghaar представляет [Ghaar-node](https://github.com/mvardin/Ghaar-node), который помогает Вам в распределении инфраструктуры. С помощью Ghaar-node можно распределить инфраструктуру по нескольким узлам, получив такие преимущества, как высокая доступность, масштабируемость и гибкость. Ghaar-node позволяет пользователям подключаться к различным серверам, предоставляя им гибкость в выборе, а не ограничиваться только одним сервером.
+Более подробная информация и инструкции по установке приведены в [официальной документации Ghaar-node](https://github.com/mvardin/Ghaar-node).
 
 
 # Webhook уведомления
 
-Вы можете задать адрес webhook, и Marzban будет отправлять уведомления на этот адрес.
+Вы можете задать адрес webhook, и Ghaar будет отправлять уведомления на этот адрес.
 
 Запросы будут отправляться в виде POST-запроса на адрес, указанный в `WEBHOOK_ADDRESS`, с `WEBHOOK_SECRET` в качестве `x-webhook-secret` в заголовках.
 
-Пример запроса, отправленного Marzban:
+Пример запроса, отправленного Ghaar:
 
 ```
 Headers:
@@ -411,14 +411,14 @@ Content-Type: application/json
 
 
 Body:
-{"username": "marzban_test_user", "action": "user_updated", "enqueued_at": 1680506457.636369, "tries": 0}
+{"username": "ghaar_test_user", "action": "user_updated", "enqueued_at": 1680506457.636369, "tries": 0}
 ```
 
 Различные типы действий: `user_created`, `user_updated`, `user_deleted`, `user_limited`, `user_expired`, `user_disabled`, `user_enabled`
 
 # Поддержка
 
-Если вы нашли Marzban полезным и хотели бы поддержать его развитие, вы можете сделать пожертвование в одной из следующих криптовалютных сетей:
+Если вы нашли Ghaar полезным и хотели бы поддержать его развитие, вы можете сделать пожертвование в одной из следующих криптовалютных сетей:
 
 - TRON network (TRC20): `TX8kJoDcowQPBFTYHAJR36GyoUKP1Xwzkb`
 - ETH, BNB, MATIC network (ERC20, BEP20): `0xFdc9ad32454FA4fc4733270FCc12ddBFb68b83F7`
@@ -434,16 +434,16 @@ Body:
 
 # Участники
 
-Мы ❤️‍🔥 участников проекта! Если вы хотите внести свой вклад, пожалуйста, ознакомьтесь с нашим [Contributing Guidelines](CONTRIBUTING.md) и не стесняйтесь отправлять запросы на исправление ошибок или сообщить о проблеме. Мы также приглашаем вас присоединиться к нашей группе [Telegram](https://t.me/gozargah_marzban) для получения поддержки.
+Мы ❤️‍🔥 участников проекта! Если вы хотите внести свой вклад, пожалуйста, ознакомьтесь с нашим [Contributing Guidelines](CONTRIBUTING.md) и не стесняйтесь отправлять запросы на исправление ошибок или сообщить о проблеме. Мы также приглашаем вас присоединиться к нашей группе [Telegram](https://t.me/Ghaar) для получения поддержки.
 
-Проверьте [open issues](https://github.com/gozargah/marzban/issues), чтобы помочь развитию этого проекта.
+Проверьте [open issues](https://github.com/mvardin/Ghaar/issues), чтобы помочь развитию этого проекта.
 
 <p align="center">
-Спасибо всем участникам, благодаря которым Marzban становится лучше:
+Спасибо всем участникам, благодаря которым Ghaar становится лучше:
 </p>
 <p align="center">
-<a href="https://github.com/Gozargah/Marzban/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Gozargah/Marzban" />
+<a href="https://github.com/mvardin/Ghaar/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=mvardin/Ghaar" />
 </a>
 </p>
 <p align="center">

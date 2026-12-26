@@ -26,6 +26,7 @@ from app.db.models import (
     ProxyTypes,
     System,
     User,
+    UserSession,
     UserTemplate,
     UserUsageResetLogs,
 )
@@ -54,7 +55,7 @@ def add_default_host(db: Session, inbound: ProxyInbound):
         db (Session): Database session.
         inbound (ProxyInbound): Proxy inbound to add the default host to.
     """
-    host = ProxyHost(remark="🚀 Marz ({USERNAME}) [{PROTOCOL} - {TRANSPORT}]", address="{SERVER_IP}", inbound=inbound)
+    host = ProxyHost(remark="🚀 Ghaar ({USERNAME}) [{PROTOCOL} - {TRANSPORT}]", address="{SERVER_IP}", inbound=inbound)
     db.add(host)
     db.commit()
 
@@ -1498,3 +1499,228 @@ def count_online_users(db: Session, hours: int = 24):
     query = db.query(func.count(User.id)).filter(User.online_at.isnot(
         None), User.online_at >= twenty_four_hours_ago)
     return query.scalar()
+
+
+def get_user_sessions(
+    db: Session,
+    user_id: Optional[int] = None,
+    admin_id: Optional[int] = None,
+    is_online: Optional[bool] = None,
+    start: Optional[datetime] = None,
+    end: Optional[datetime] = None,
+    offset: Optional[int] = None,
+    limit: Optional[int] = None,
+) -> Tuple[List[UserSession], int]:
+    """Retrieve user online/offline session logs with optional filters."""
+    query = db.query(UserSession)
+    if admin_id is not None:
+        query = query.join(User, User.id == UserSession.user_id).filter(User.admin_id == admin_id)
+    if user_id is not None:
+        query = query.filter(UserSession.user_id == user_id)
+    if is_online is not None:
+        query = query.filter(UserSession.is_online.is_(is_online))
+    if start is not None:
+        query = query.filter(UserSession.connected_at >= start)
+    if end is not None:
+        query = query.filter(UserSession.connected_at <= end)
+
+    total = query.count()
+    query = query.order_by(UserSession.connected_at.desc())
+    if offset is not None:
+        query = query.offset(offset)
+    if limit is not None:
+        query = query.limit(limit)
+
+    return query.all(), total
+
+
+def get_user_daily_activity(
+    db: Session,
+    user_id: Optional[int] = None,
+    admin_id: Optional[int] = None,
+    start: Optional[datetime] = None,
+    end: Optional[datetime] = None,
+    tz_offset_minutes: int = 0,
+    min_sleep_minutes: int = 180,
+) -> List[dict]:
+    """Aggregate daily activity and detect sleep intervals from real offline gaps.
+
+    A sleep interval is an offline gap between two online intervals that is at
+    least ``min_sleep_minutes`` long. It is attributed to the local date on
+    which the user wakes up (the end of the gap), so an overnight sleep such as
+    22:00 -> 08:00 is never split at midnight.
+    """
+    offset = timedelta(minutes=tz_offset_minutes)
+    min_sleep_seconds = max(0, int(min_sleep_minutes * 60))
+    now_utc = datetime.utcnow()
+
+    query = db.query(UserSession)
+    if admin_id is not None:
+        query = query.join(User, User.id == UserSession.user_id).filter(User.admin_id == admin_id)
+    if user_id is not None:
+        query = query.filter(UserSession.user_id == user_id)
+    if start is not None:
+        guard_start = start - timedelta(days=2)
+        query = query.filter(
+            or_(
+                UserSession.connected_at >= guard_start,
+                UserSession.disconnected_at.is_(None),
+                UserSession.disconnected_at >= guard_start,
+            )
+        )
+    if end is not None:
+        query = query.filter(UserSession.connected_at <= end + timedelta(days=1))
+
+    sessions = query.order_by(UserSession.connected_at.asc()).all()
+    sessions_by_user: Dict[int, List[UserSession]] = {}
+    for session in sessions:
+        sessions_by_user.setdefault(session.user_id, []).append(session)
+
+    range_start_local = start + offset if start is not None else None
+    range_end_local = end + offset if end is not None else None
+    min_date = range_start_local.date().isoformat() if range_start_local is not None else None
+    max_date = range_end_local.date().isoformat() if range_end_local is not None else None
+
+    def get_session_end(session: UserSession) -> datetime:
+        if session.disconnected_at is not None:
+            session_end = session.disconnected_at
+        elif session.is_online:
+            session_end = max(now_utc, session.last_seen_at or session.connected_at)
+        else:
+            session_end = session.last_seen_at or session.connected_at
+        return max(session.connected_at, session_end)
+
+    results: List[dict] = []
+    for current_user_id, user_sessions in sessions_by_user.items():
+        username = user_sessions[-1].username
+
+        # A user can have several concurrent sessions. Merge overlapping ones
+        # so only real offline gaps are treated as sleep periods.
+        merged_intervals: List[List[datetime]] = []
+        for session in user_sessions:
+            interval_start = session.connected_at
+            interval_end = get_session_end(session)
+            if not merged_intervals or interval_start > merged_intervals[-1][1] + timedelta(seconds=60):
+                merged_intervals.append([interval_start, interval_end])
+            elif interval_end > merged_intervals[-1][1]:
+                merged_intervals[-1][1] = interval_end
+
+        buckets: Dict[str, dict] = {}
+
+        def get_bucket(day_key: str) -> dict:
+            bucket = buckets.get(day_key)
+            if bucket is None:
+                bucket = {
+                    "user_id": current_user_id,
+                    "username": username,
+                    "date": day_key,
+                    "first_online_at": None,
+                    "last_offline_at": None,
+                    "total_duration_seconds": 0,
+                    "session_count": 0,
+                    "total_traffic": 0,
+                    "unique_ips": set(),
+                    "sleep_intervals": [],
+                }
+                buckets[day_key] = bucket
+            return bucket
+
+        def in_date_range(day_key: str) -> bool:
+            if min_date is not None and day_key < min_date:
+                return False
+            if max_date is not None and day_key > max_date:
+                return False
+            return True
+
+        # Active duration, split at local day boundaries when a session
+        # crosses midnight.
+        for interval_start, interval_end in merged_intervals:
+            current = interval_start + offset
+            local_end = interval_end + offset
+            while current < local_end:
+                day_start = datetime(current.year, current.month, current.day)
+                next_day = day_start + timedelta(days=1)
+                segment_end = min(local_end, next_day)
+                day_key = day_start.date().isoformat()
+                if in_date_range(day_key) and segment_end > current:
+                    bucket = get_bucket(day_key)
+                    bucket["total_duration_seconds"] += max(
+                        0, int((segment_end - current).total_seconds())
+                    )
+                    if bucket["first_online_at"] is None or current < bucket["first_online_at"]:
+                        bucket["first_online_at"] = current
+                    if bucket["last_offline_at"] is None or segment_end > bucket["last_offline_at"]:
+                        bucket["last_offline_at"] = segment_end
+                current = segment_end
+
+        # Session count, traffic and unique IPs belong to the local date on
+        # which the session started.
+        for session in user_sessions:
+            local_start = session.connected_at + offset
+            local_end = get_session_end(session) + offset
+            day_key = local_start.date().isoformat()
+            if not in_date_range(day_key):
+                continue
+            bucket = get_bucket(day_key)
+            bucket["session_count"] += 1
+            bucket["total_traffic"] += session.used_traffic or 0
+            if session.ip_address:
+                bucket["unique_ips"].add(session.ip_address)
+            if bucket["first_online_at"] is None or local_start < bucket["first_online_at"]:
+                bucket["first_online_at"] = local_start
+            if bucket["last_offline_at"] is None or local_end > bucket["last_offline_at"]:
+                bucket["last_offline_at"] = local_end
+
+        # Offline gaps between merged online intervals become sleep intervals
+        # when they are long enough. Attribute each sleep to the date the user
+        # wakes up so overnight sleeps stay as one continuous interval.
+        for index in range(len(merged_intervals) - 1):
+            gap_start = merged_intervals[index][1]
+            gap_end = merged_intervals[index + 1][0]
+            if gap_end <= gap_start:
+                continue
+            gap_seconds = int((gap_end - gap_start).total_seconds())
+            if gap_seconds < min_sleep_seconds:
+                continue
+            sleep_start_local = gap_start + offset
+            sleep_end_local = gap_end + offset
+            wake_day = sleep_end_local.date().isoformat()
+            if not in_date_range(wake_day):
+                continue
+            bucket = get_bucket(wake_day)
+            bucket["sleep_intervals"].append(
+                {
+                    "sleep_started_at": sleep_start_local,
+                    "sleep_ended_at": sleep_end_local,
+                    "duration_seconds": gap_seconds,
+                }
+            )
+
+        for bucket in buckets.values():
+            sleep_intervals = sorted(
+                bucket["sleep_intervals"], key=lambda item: item["sleep_started_at"]
+            )
+            bucket["sleep_intervals"] = sleep_intervals
+            if sleep_intervals:
+                primary = max(sleep_intervals, key=lambda item: item["duration_seconds"])
+                bucket["sleep_started_at"] = primary["sleep_started_at"]
+                bucket["sleep_ended_at"] = primary["sleep_ended_at"]
+                bucket["wake_up_at"] = primary["sleep_ended_at"]
+                bucket["sleep_duration_seconds"] = sum(
+                    item["duration_seconds"] for item in sleep_intervals
+                )
+            else:
+                bucket["sleep_started_at"] = None
+                bucket["sleep_ended_at"] = None
+                bucket["wake_up_at"] = None
+                bucket["sleep_duration_seconds"] = 0
+
+            bucket["unique_ips"] = sorted(bucket["unique_ips"])
+            if bucket["first_online_at"] is None:
+                bucket["first_online_at"] = bucket["sleep_ended_at"] or bucket["sleep_started_at"]
+            if bucket["last_offline_at"] is None:
+                bucket["last_offline_at"] = bucket["first_online_at"]
+            results.append(bucket)
+
+    results.sort(key=lambda item: (item["date"], item["username"]), reverse=True)
+    return results

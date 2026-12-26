@@ -46,6 +46,12 @@ type DashboardStateType = {
   isEditingHosts: boolean;
   isEditingNodes: boolean;
   isShowingNodesUsage: boolean;
+  isShowingSessions: boolean;
+  sessionsUsername: string | null;
+  isShowingDailyActivity: boolean;
+  dailyActivityUsername: string | null;
+  isShowingBehavior: boolean;
+  behaviorUsername: string | null;
   isResetingAllUsage: boolean;
   resetUsageUser: User | null;
   revokeSubscriptionUser: User | null;
@@ -66,6 +72,9 @@ type DashboardStateType = {
   onEditingHosts: (isEditingHosts: boolean) => void;
   onEditingNodes: (isEditingHosts: boolean) => void;
   onShowingNodesUsage: (isShowingNodesUsage: boolean) => void;
+  onShowingSessions: (isShowingSessions: boolean, username?: string | null) => void;
+  onShowingDailyActivity: (isShowingDailyActivity: boolean, username?: string | null) => void;
+  onShowingBehavior: (isShowingBehavior: boolean, username?: string | null) => void;
   resetDataUsage: (user: User) => Promise<void>;
   revokeSubscription: (user: User) => Promise<void>;
 };
@@ -114,6 +123,12 @@ export const useDashboard = create(
     isEditingHosts: false,
     isEditingNodes: false,
     isShowingNodesUsage: false,
+    isShowingSessions: false,
+    sessionsUsername: null,
+    isShowingDailyActivity: false,
+    dailyActivityUsername: null,
+    isShowingBehavior: false,
+    behaviorUsername: null,
     resetUsageUser: null,
     revokeSubscriptionUser: null,
     filters: {
@@ -190,6 +205,27 @@ export const useDashboard = create(
     },
     onShowingNodesUsage: (isShowingNodesUsage: boolean) => {
       set({ isShowingNodesUsage });
+    },
+    onShowingSessions: (isShowingSessions: boolean, username: string | null = null) => {
+      set({
+        isShowingSessions,
+        sessionsUsername: isShowingSessions ? username : null,
+      });
+    },
+    onShowingDailyActivity: (
+      isShowingDailyActivity: boolean,
+      username: string | null = null
+    ) => {
+      set({
+        isShowingDailyActivity,
+        dailyActivityUsername: isShowingDailyActivity ? username : null,
+      });
+    },
+    onShowingBehavior: (isShowingBehavior: boolean, username: string | null = null) => {
+      set({
+        isShowingBehavior,
+        behaviorUsername: isShowingBehavior ? username : null,
+      });
     },
     setSubLink: (subscribeUrl) => {
       set({ subscribeUrl });

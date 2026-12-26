@@ -27,12 +27,15 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import {
+  ChartBarIcon,
   CheckIcon,
   ChevronDownIcon,
   ClipboardIcon,
+  ClockIcon,
   LinkIcon,
   PencilIcon,
   QrCodeIcon,
+  SparklesIcon,
 } from "@heroicons/react/24/outline";
 import { ReactComponent as AddFileIcon } from "assets/add_file.svg";
 import classNames from "classnames";
@@ -69,6 +72,9 @@ const CopiedIcon = chakra(CheckIcon, iconProps);
 const SubscriptionLinkIcon = chakra(LinkIcon, iconProps);
 const QRIcon = chakra(QrCodeIcon, iconProps);
 const EditIcon = chakra(PencilIcon, iconProps);
+const SessionsIcon = chakra(ClockIcon, iconProps);
+const DailyActivityIcon = chakra(ChartBarIcon, iconProps);
+const BehaviorIcon = chakra(SparklesIcon, iconProps);
 const SortIcon = chakra(ChevronDownIcon, {
   baseStyle: {
     width: "15px",
@@ -574,8 +580,8 @@ export const UsersTable: FC<UsersTableProps> = (props) => {
             <Th
               position="sticky"
               top={{ base: "unset", md: top }}
-              width="200px"
-              minW="180px"
+              width="240px"
+              minW="220px"
             />
           </Tr>
         </Thead>
@@ -612,7 +618,7 @@ export const UsersTable: FC<UsersTableProps> = (props) => {
                       colorScheme={statusColors[user.status].bandWidthColor}
                     />
                   </Td>
-                  <Td width="200px" minW="180px">
+                  <Td width="240px" minW="220px">
                     <ActionButtons user={user} />
                   </Td>
                 </Tr>
@@ -637,7 +643,13 @@ type ActionButtonsProps = {
 };
 
 const ActionButtons: FC<ActionButtonsProps> = ({ user }) => {
-  const { setQRCode, setSubLink } = useDashboard();
+  const {
+    setQRCode,
+    setSubLink,
+    onShowingSessions,
+    onShowingDailyActivity,
+    onShowingBehavior,
+  } = useDashboard();
 
   const proxyLinks = user.links.join("\r\n");
 
@@ -753,6 +765,69 @@ const ActionButtons: FC<ActionButtonsProps> = ({ user }) => {
           }}
         >
           <QRIcon />
+        </IconButton>
+      </Tooltip>
+      <Tooltip label={t("usersTable.sessions")} placement="top">
+        <IconButton
+          p="0 !important"
+          aria-label="user sessions"
+          bg="transparent"
+          _dark={{
+            _hover: {
+              bg: "gray.700",
+            },
+          }}
+          size={{
+            base: "sm",
+            md: "md",
+          }}
+          onClick={() => {
+            onShowingSessions(true, user.username);
+          }}
+        >
+          <SessionsIcon />
+        </IconButton>
+      </Tooltip>
+      <Tooltip label={t("usersTable.dailyActivity")} placement="top">
+        <IconButton
+          p="0 !important"
+          aria-label="user daily activity"
+          bg="transparent"
+          _dark={{
+            _hover: {
+              bg: "gray.700",
+            },
+          }}
+          size={{
+            base: "sm",
+            md: "md",
+          }}
+          onClick={() => {
+            onShowingDailyActivity(true, user.username);
+          }}
+        >
+          <DailyActivityIcon />
+        </IconButton>
+      </Tooltip>
+      <Tooltip label={t("usersTable.behavior")} placement="top">
+        <IconButton
+          p="0 !important"
+          aria-label="user behavior insights"
+          bg="transparent"
+          _dark={{
+            _hover: {
+              bg: "gray.700",
+            },
+          }}
+          size={{
+            base: "sm",
+            md: "md",
+          }}
+          onClick={() => {
+            onShowingBehavior(true, user.username);
+          }}
+        >
+          <BehaviorIcon />
         </IconButton>
       </Tooltip>
     </HStack>

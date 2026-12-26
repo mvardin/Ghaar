@@ -1,6 +1,8 @@
 import { Box, VStack } from "@chakra-ui/react";
 import { CoreSettingsModal } from "components/CoreSettingsModal";
 import { DeleteUserModal } from "components/DeleteUserModal";
+import { DailyActivityModal } from "components/DailyActivityModal";
+import { BehaviorModal } from "components/BehaviorModal";
 import { Filters } from "components/Filters";
 import { Footer } from "components/Footer";
 import { Header } from "components/Header";
@@ -11,6 +13,7 @@ import { QRCodeDialog } from "components/QRCodeDialog";
 import { ResetAllUsageModal } from "components/ResetAllUsageModal";
 import { ResetUserUsageModal } from "components/ResetUserUsageModal";
 import { RevokeSubscriptionModal } from "components/RevokeSubscriptionModal";
+import { SessionsModal } from "components/SessionsModal";
 import { UserDialog } from "components/UserDialog";
 import { UsersTable } from "components/UsersTable";
 import { fetchInbounds, useDashboard } from "contexts/DashboardContext";
@@ -37,6 +40,9 @@ export const Dashboard: FC = () => {
         <RevokeSubscriptionModal />
         <NodesDialog />
         <NodesUsage />
+        <SessionsModal />
+        <DailyActivityModal />
+        <BehaviorModal />
         <ResetAllUsageModal />
         <CoreSettingsModal />
       </Box>

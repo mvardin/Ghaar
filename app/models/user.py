@@ -364,3 +364,196 @@ class UserUsagesResponse(BaseModel):
 
 class UsersUsagesResponse(BaseModel):
     usages: List[UserUsageResponse]
+
+
+class UserSessionResponse(BaseModel):
+    id: int
+    user_id: int
+    username: str
+    node_id: Optional[int] = None
+    ip_address: Optional[str] = None
+    inbound_tag: Optional[str] = None
+    outbound_tag: Optional[str] = None
+    protocol: Optional[str] = None
+    network: Optional[str] = None
+    destination: Optional[str] = None
+    client_user_agent: Optional[str] = None
+    used_traffic: int = 0
+    is_online: bool
+    connected_at: datetime
+    last_seen_at: datetime
+    disconnected_at: Optional[datetime] = None
+    duration_seconds: Optional[int] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UserSessionsResponse(BaseModel):
+    username: Optional[str] = None
+    sessions: List[UserSessionResponse]
+    total: int
+
+
+class UserSleepInterval(BaseModel):
+    sleep_started_at: datetime
+    sleep_ended_at: datetime
+    duration_seconds: int
+
+
+class UserDailyActivityItem(BaseModel):
+    user_id: int
+    username: str
+    date: str
+    first_online_at: datetime
+    last_offline_at: datetime
+    total_duration_seconds: int
+    session_count: int
+    total_traffic: int = 0
+    unique_ips: List[str] = []
+    sleep_started_at: Optional[datetime] = None
+    sleep_ended_at: Optional[datetime] = None
+    wake_up_at: Optional[datetime] = None
+    sleep_duration_seconds: int = 0
+    sleep_intervals: List[UserSleepInterval] = []
+
+
+class UserDailyActivityResponse(BaseModel):
+    username: Optional[str] = None
+    tz_offset_minutes: int = 0
+    min_sleep_minutes: int = 180
+    activities: List[UserDailyActivityItem]
+    total: int
+
+
+class InsightsMeta(BaseModel):
+    username: str
+    start_date: str
+    end_date: str
+    tz_offset_minutes: int
+    min_sleep_minutes: int
+    days: int
+    days_with_data: int
+    total_sessions: int
+    total_traffic: int
+    data_quality: str
+    generated_at: datetime
+
+
+class InsightsDailyItem(BaseModel):
+    date: str
+    active_seconds: int
+    sleep_seconds: int
+    sleep_started_at: Optional[datetime] = None
+    sleep_ended_at: Optional[datetime] = None
+    wake_up_at: Optional[datetime] = None
+    first_online_at: Optional[datetime] = None
+    last_offline_at: Optional[datetime] = None
+    session_count: int = 0
+    traffic: int = 0
+    unique_ips: List[str] = []
+    sleep_intervals: List[UserSleepInterval] = []
+    hourly_active_minutes: List[int] = []
+
+
+class InsightsHourlyProfile(BaseModel):
+    hourly: List[float]
+    weekday_heatmap: List[List[float]]
+    session_counts_by_hour: List[int]
+    traffic_by_hour: List[int]
+
+
+class InsightsSleepSummary(BaseModel):
+    nights: int
+    median_wake_minute: Optional[int] = None
+    wake_p10_minute: Optional[int] = None
+    wake_p90_minute: Optional[int] = None
+    median_sleep_start_minute: Optional[int] = None
+    median_sleep_seconds: Optional[int] = None
+    regularity_score: Optional[float] = None
+    weekend_wake_shift_minutes: Optional[float] = None
+
+
+class InsightsDestinationItem(BaseModel):
+    host: str
+    category: str
+    sessions: int
+    traffic: int
+    duration_seconds: int
+    days: int
+
+
+class InsightsIpItem(BaseModel):
+    ip_address: str
+    sessions: int
+    traffic: int
+    first_seen: datetime
+    last_seen: datetime
+
+
+class InsightsUserAgentItem(BaseModel):
+    user_agent: str
+    sessions: int
+    days: int
+    last_seen: datetime
+
+
+class InsightsNodeItem(BaseModel):
+    node_id: Optional[int] = None
+    sessions: int
+    traffic: int
+
+
+class InsightsForecastSlot(BaseModel):
+    start: datetime
+    hour: int
+    weekday: int
+    probability: float
+    low: float
+    high: float
+
+
+class InsightsTimePrediction(BaseModel):
+    median: datetime
+    p10: Optional[datetime] = None
+    p90: Optional[datetime] = None
+    confidence: str
+
+
+class InsightsTrafficForecast(BaseModel):
+    daily_avg: int
+    next_7_days_total: int
+    p25_daily: int
+    p75_daily: int
+    confidence: str
+
+
+class InsightsAnomaly(BaseModel):
+    date: str
+    kind: str
+    severity: str
+    value: float
+    baseline: float
+
+
+class InsightsForecast(BaseModel):
+    method: str = "historical_profile_v1"
+    confidence: str = "insufficient"
+    data_sufficient: bool = False
+    online_probability: List[InsightsForecastSlot] = []
+    next_wake: Optional[InsightsTimePrediction] = None
+    next_sleep: Optional[InsightsTimePrediction] = None
+    traffic: Optional[InsightsTrafficForecast] = None
+    anomalies: List[InsightsAnomaly] = []
+    risk_flags: List[str] = []
+
+
+class UserInsightsResponse(BaseModel):
+    meta: InsightsMeta
+    daily: List[InsightsDailyItem]
+    hourly_profile: InsightsHourlyProfile
+    sleep_summary: InsightsSleepSummary
+    top_destinations: List[InsightsDestinationItem]
+    top_ips: List[InsightsIpItem]
+    user_agents: List[InsightsUserAgentItem]
+    nodes: List[InsightsNodeItem]
+    forecast: InsightsForecast

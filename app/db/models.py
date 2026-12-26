@@ -67,6 +67,7 @@ class User(Base):
     status = Column(Enum(UserStatus), nullable=False, default=UserStatus.active)
     used_traffic = Column(BigInteger, default=0)
     node_usages = relationship("NodeUserUsage", back_populates="user", cascade="all, delete-orphan")
+    sessions = relationship("UserSession", back_populates="user", cascade="all, delete-orphan")
     notification_reminders = relationship("NotificationReminder", back_populates="user", cascade="all, delete-orphan")
     data_limit = Column(BigInteger, nullable=True)
     data_limit_reset_strategy = Column(
@@ -350,3 +351,26 @@ class NotificationReminder(Base):
     threshold = Column(Integer, nullable=True)
     expires_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class UserSession(Base):
+    __tablename__ = "user_sessions"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    user = relationship("User", back_populates="sessions")
+    username = Column(String(34), nullable=False, index=True)
+    node_id = Column(Integer, ForeignKey("nodes.id", ondelete="SET NULL"), nullable=True, index=True)
+    ip_address = Column(String(45), nullable=True, index=True)
+    inbound_tag = Column(String(256), nullable=True)
+    outbound_tag = Column(String(256), nullable=True)
+    protocol = Column(String(32), nullable=True)
+    network = Column(String(16), nullable=True)
+    destination = Column(String(256), nullable=True)
+    client_user_agent = Column(String(512), nullable=True)
+    used_traffic = Column(BigInteger, nullable=False, default=0)
+    is_online = Column(Boolean, nullable=False, default=True, index=True)
+    connected_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    last_seen_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    disconnected_at = Column(DateTime, nullable=True)
+    duration_seconds = Column(Integer, nullable=True)
