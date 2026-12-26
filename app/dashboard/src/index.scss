@@ -1,4 +1,31 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Vazirmatn:wght@300;400;500;600;700&display=swap");
+
+:root {
+  --background: #ffffff;
+  --foreground: #09090b;
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --border: #e4e4e7;
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --ring: #18181b;
+  --radius: 0.5rem;
+}
+
+.chakra-ui-dark {
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #09090b;
+  --card-foreground: #fafafa;
+  --muted: #18181b;
+  --muted-foreground: #a1a1aa;
+  --border: #27272a;
+  --primary: #fafafa;
+  --primary-foreground: #18181b;
+  --ring: #d4d4d8;
+}
 
 .bg-blue-animate {
   animation: blur-animate 200ms ease-in;
@@ -205,19 +232,19 @@ table thead {
 }
 
 .green {
-  background: #66ff99;
+  background: #22c55e;
 }
 
 .red {
-  background: #e53e3e;
+  background: #ef4444;
 }
 
 .orange {
-  background: #fbd38d;
+  background: #f59e0b;
 }
 
 .bx-shadow {
-  box-shadow: 0px 0px 8px 3px rgb(230 221 221 / 10%);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
 }
 
 .circle {
