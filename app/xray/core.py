@@ -6,7 +6,11 @@ from collections import deque
 from contextlib import contextmanager
 
 from app import logger
-from app.utils.session_tracker import parse_xray_access_log, record_user_activity
+from app.utils.session_tracker import (
+    close_all_active_sessions,
+    parse_xray_access_log,
+    record_user_activity,
+)
 from app.xray.config import XRayConfig
 from config import DEBUG
 
@@ -153,6 +157,10 @@ class XRayCore:
         self.process.terminate()
         self.process = None
         logger.warning("Xray core stopped")
+        try:
+            close_all_active_sessions()
+        except Exception as exc:
+            logger.debug(f"Failed to close active sessions on stop: {exc}")
 
         # execute on stop functions
         for func in self._on_stop_funcs:

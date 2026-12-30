@@ -9,6 +9,15 @@ from math import sqrt
 from typing import Dict, List, Optional, Tuple
 
 from app.db.models import UserSession
+from app.utils.session_utils import normalize_client_ip
+from app.utils.session_utils import (
+    classify_destination,
+    identify_service,
+    is_noise_destination,
+    is_noise_session_obj,
+    normalize_host,
+    parse_destinations_json,
+)
 
 MIN_FORECAST_DAYS = 3
 
@@ -136,8 +145,9 @@ def _build_buckets(
         bucket = buckets[day_key]
         bucket["session_count"] += 1
         bucket["traffic"] += session.used_traffic or 0
-        if session.ip_address:
-            bucket["unique_ips"].add(session.ip_address)
+        clean_ip = normalize_client_ip(session.ip_address)
+        if clean_ip:
+            bucket["unique_ips"].add(clean_ip)
         if bucket["first_online_at"] is None or local_start < bucket["first_online_at"]:
             bucket["first_online_at"] = local_start
         if bucket["last_offline_at"] is None or local_end > bucket["last_offline_at"]:
@@ -191,36 +201,12 @@ def _build_buckets(
 
 
 def _normalize_host(destination: Optional[str]) -> str:
-    if not destination:
-        return "-"
-    value = destination.strip()
-    if value.startswith("["):
-        closing = value.find("]")
-        if closing != -1:
-            return value[1:closing]
-    if value.count(":") == 1:
-        return value.split(":", 1)[0]
-    return value
+    host = normalize_host(destination)
+    return host or "-"
 
 
 def _categorize_host(host: str) -> str:
-    value = host.lower()
-    categories = [
-        ("Telegram", ("telegram", "t.me")),
-        ("Instagram", ("instagram", "cdninstagram")),
-        ("YouTube", ("youtube", "ytimg", "googlevideo")),
-        ("GitHub", ("github", "githubusercontent")),
-        ("OpenAI", ("openai", "chatgpt")),
-        ("Discord", ("discord",)),
-        ("X / Twitter", ("twitter", "x.com", "twimg")),
-        ("Google", ("google", "gstatic", "googleapis")),
-        ("Cloudflare", ("cloudflare",)),
-        ("DNS", ("8.8.8.8", "1.1.1.1", "9.9.9.9", "dns")),
-    ]
-    for category, needles in categories:
-        if any(needle in value for needle in needles):
-            return category
-    return "Other"
+    return identify_service(host) or "Other"
 
 
 def _build_forecast(
@@ -494,6 +480,7 @@ def build_user_insights(
     all_start_date = min(start_date, history_start_date)
     all_end_date = max(end_date, history_end_date)
 
+    sessions = [s for s in sessions if not is_noise_session_obj(s)]
     merged_intervals = _merge_intervals(sessions, now_utc)
     all_buckets = _build_buckets(
         sessions=sessions,
@@ -646,8 +633,9 @@ def build_user_insights(
                 shift += 1440
             sleep_summary["weekend_wake_shift_minutes"] = round(shift, 1)
 
-    # ---- Destinations, IPs, user agents, nodes -----------------------------
+    # ---- Services, Destinations, IPs, user agents, nodes -------------------
     dest_stats: Dict[str, dict] = {}
+    service_stats: Dict[str, dict] = {}
     ip_stats: Dict[str, dict] = {}
     ua_stats: Dict[str, dict] = {}
     node_stats: Dict[Optional[int], dict] = {}
@@ -656,29 +644,94 @@ def build_user_insights(
         local_end = _session_end(session, now_utc) + offset
         duration = _session_seconds(session, now_utc)
         traffic = session.used_traffic or 0
+        day_iso = local_start.date().isoformat()
+        start_hour = local_start.hour
 
-        host = _normalize_host(session.destination)
-        dest = dest_stats.setdefault(
-            host,
-            {
-                "host": host,
-                "category": _categorize_host(host),
-                "sessions": 0,
-                "traffic": 0,
-                "duration_seconds": 0,
-                "days": set(),
-            },
+        parsed_dests = parse_destinations_json(
+            getattr(session, "destinations", None), session.destination
         )
-        dest["sessions"] += 1
-        dest["traffic"] += traffic
-        dest["duration_seconds"] += duration
-        dest["days"].add(local_start.date().isoformat())
+        if not parsed_dests:
+            parsed_dests = [{"host": "-", "service": None, "count": 1}]
 
-        if session.ip_address:
-            ip_entry = ip_stats.setdefault(
-                session.ip_address,
+        # Prefer non-noise destinations for proportional split when present.
+        meaningful_dests = [
+            d for d in parsed_dests if d["host"] != "-" and not is_noise_destination(d["host"])
+        ]
+        weighted_dests = meaningful_dests if meaningful_dests else parsed_dests
+        total_weight = sum(max(1, int(d.get("count") or 1)) for d in weighted_dests) or 1
+
+        seen_services_in_session = set()
+        seen_hosts_in_session = set()
+        for d in weighted_dests:
+            raw_host = d["host"]
+            weight_count = max(1, int(d.get("count") or 1))
+            ratio = weight_count / total_weight
+            w_traffic = int(round(traffic * ratio))
+            w_duration = int(round(duration * ratio))
+
+            host_key = raw_host or "-"
+            info = classify_destination(host_key)
+            dest = dest_stats.setdefault(
+                host_key,
                 {
-                    "ip_address": session.ip_address,
+                    "host": host_key,
+                    "category": info["name"],
+                    "sessions": 0,
+                    "traffic": 0,
+                    "duration_seconds": 0,
+                    "days": set(),
+                },
+            )
+            if host_key not in seen_hosts_in_session:
+                dest["sessions"] += 1
+                seen_hosts_in_session.add(host_key)
+            dest["traffic"] += w_traffic
+            dest["duration_seconds"] += w_duration
+            dest["days"].add(day_iso)
+
+            svc_name = info["name"]
+            svc = service_stats.setdefault(
+                svc_name,
+                {
+                    "name": svc_name,
+                    "group": info["group"],
+                    "kind": info["kind"],
+                    "is_infrastructure": info["is_infrastructure"],
+                    "sessions": 0,
+                    "hits": 0,
+                    "traffic": 0,
+                    "duration_seconds": 0,
+                    "days": set(),
+                    "hourly_weight": [0.0] * 24,
+                    "hosts": {},
+                },
+            )
+            if svc_name not in seen_services_in_session:
+                svc["sessions"] += 1
+                seen_services_in_session.add(svc_name)
+            svc["hits"] += weight_count
+            svc["traffic"] += w_traffic
+            svc["duration_seconds"] += w_duration
+            svc["days"].add(day_iso)
+            svc["hourly_weight"][start_hour] += max(1.0, float(weight_count))
+
+            if host_key != "-":
+                h_entry = svc["hosts"].setdefault(
+                    host_key,
+                    {"host": host_key, "traffic": 0, "hits": 0, "sessions": 0, "_seen": set()},
+                )
+                h_entry["traffic"] += w_traffic
+                h_entry["hits"] += weight_count
+                if session.id not in h_entry["_seen"]:
+                    h_entry["sessions"] += 1
+                    h_entry["_seen"].add(session.id)
+
+        clean_ip = normalize_client_ip(session.ip_address)
+        if clean_ip:
+            ip_entry = ip_stats.setdefault(
+                clean_ip,
+                {
+                    "ip_address": clean_ip,
                     "sessions": 0,
                     "traffic": 0,
                     "first_seen": local_start,
@@ -703,7 +756,7 @@ def build_user_insights(
             },
         )
         ua_entry["sessions"] += 1
-        ua_entry["days"].add(local_start.date().isoformat())
+        ua_entry["days"].add(day_iso)
         if local_start > ua_entry["last_seen"]:
             ua_entry["last_seen"] = local_start
 
@@ -719,6 +772,36 @@ def build_user_insights(
         entry["days"] = len(entry["days"])
         top_destinations.append(entry)
     top_destinations.sort(key=lambda item: (item["traffic"], item["sessions"]), reverse=True)
+
+    total_service_traffic = sum(item["traffic"] for item in service_stats.values()) or 0
+    top_services = []
+    for svc in service_stats.values():
+        hourly_w = svc.pop("hourly_weight")
+        peak_hour = (
+            max(range(24), key=lambda h: hourly_w[h])
+            if any(v > 0 for v in hourly_w)
+            else None
+        )
+        raw_hosts = svc.pop("hosts")
+        top_hosts = []
+        for h_item in raw_hosts.values():
+            h_item.pop("_seen", None)
+            top_hosts.append(h_item)
+        top_hosts.sort(key=lambda item: (item["traffic"], item["hits"]), reverse=True)
+
+        svc["days"] = len(svc["days"])
+        svc["traffic_share"] = (
+            round((svc["traffic"] / total_service_traffic) * 100, 1)
+            if total_service_traffic > 0
+            else 0.0
+        )
+        svc["peak_hour"] = peak_hour
+        svc["top_hosts"] = top_hosts[:8]
+        top_services.append(svc)
+    top_services.sort(
+        key=lambda item: (item["traffic"], item["duration_seconds"], item["hits"]),
+        reverse=True,
+    )
 
     top_ips = sorted(
         ip_stats.values(), key=lambda item: (item["sessions"], item["traffic"]), reverse=True
@@ -766,6 +849,7 @@ def build_user_insights(
             "traffic_by_hour": traffic_by_hour,
         },
         "sleep_summary": sleep_summary,
+        "top_services": top_services,
         "top_destinations": top_destinations,
         "top_ips": top_ips,
         "user_agents": user_agents,

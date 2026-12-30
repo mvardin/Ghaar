@@ -366,17 +366,28 @@ class UsersUsagesResponse(BaseModel):
     usages: List[UserUsageResponse]
 
 
+class SessionDestinationItem(BaseModel):
+    host: str
+    service: Optional[str] = None
+    count: int = 1
+
+
 class UserSessionResponse(BaseModel):
     id: int
     user_id: int
     username: str
     node_id: Optional[int] = None
+    node_name: Optional[str] = None
     ip_address: Optional[str] = None
+    is_local_ip: bool = False
     inbound_tag: Optional[str] = None
     outbound_tag: Optional[str] = None
     protocol: Optional[str] = None
     network: Optional[str] = None
     destination: Optional[str] = None
+    service: Optional[str] = None
+    destinations: List[SessionDestinationItem] = []
+    connection_count: int = 0
     client_user_agent: Optional[str] = None
     used_traffic: int = 0
     is_online: bool
@@ -388,26 +399,66 @@ class UserSessionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class UserSessionsSummary(BaseModel):
+    online_count: int = 0
+    total_sessions: int = 0
+    total_traffic: int = 0
+    total_duration_seconds: int = 0
+    has_real_ip: bool = False
+
+
 class UserSessionsResponse(BaseModel):
     username: Optional[str] = None
     sessions: List[UserSessionResponse]
     total: int
+    summary: Optional[UserSessionsSummary] = None
+
+
+class DeleteSessionsResponse(BaseModel):
+    deleted: int
 
 
 class UserSleepInterval(BaseModel):
     sleep_started_at: datetime
     sleep_ended_at: datetime
     duration_seconds: int
+    is_ongoing: bool = False
+
+
+class UserActiveInterval(BaseModel):
+    started_at: datetime
+    ended_at: datetime
+    duration_seconds: int
+    is_ongoing: bool = False
+
+
+class UserDailyIpStat(BaseModel):
+    ip_address: str
+    sessions: int
+    traffic: int = 0
+
+
+class UserDailyDestinationStat(BaseModel):
+    host: str
+    sessions: int
+    traffic: int = 0
+
+
+class UserCurrentActivityStatus(BaseModel):
+    status: str
+    since: Optional[datetime] = None
+    duration_seconds: int = 0
 
 
 class UserDailyActivityItem(BaseModel):
     user_id: int
     username: str
     date: str
-    first_online_at: datetime
-    last_offline_at: datetime
+    first_online_at: Optional[datetime] = None
+    last_offline_at: Optional[datetime] = None
     total_duration_seconds: int
     session_count: int
+    active_interval_count: int = 0
     total_traffic: int = 0
     unique_ips: List[str] = []
     sleep_started_at: Optional[datetime] = None
@@ -415,12 +466,18 @@ class UserDailyActivityItem(BaseModel):
     wake_up_at: Optional[datetime] = None
     sleep_duration_seconds: int = 0
     sleep_intervals: List[UserSleepInterval] = []
+    active_intervals: List[UserActiveInterval] = []
+    ip_breakdown: List[UserDailyIpStat] = []
+    top_destinations: List[UserDailyDestinationStat] = []
+    is_online_now: bool = False
+    is_sleeping_now: bool = False
 
 
 class UserDailyActivityResponse(BaseModel):
     username: Optional[str] = None
-    tz_offset_minutes: int = 0
+    tz_offset_minutes: int = 210
     min_sleep_minutes: int = 180
+    current_status: Optional[UserCurrentActivityStatus] = None
     activities: List[UserDailyActivityItem]
     total: int
 
@@ -471,6 +528,28 @@ class InsightsSleepSummary(BaseModel):
     median_sleep_seconds: Optional[int] = None
     regularity_score: Optional[float] = None
     weekend_wake_shift_minutes: Optional[float] = None
+
+
+class InsightsServiceHostItem(BaseModel):
+    host: str
+    traffic: int
+    hits: int
+    sessions: int
+
+
+class InsightsServiceItem(BaseModel):
+    name: str
+    group: str
+    kind: str
+    is_infrastructure: bool = False
+    sessions: int
+    hits: int
+    traffic: int
+    duration_seconds: int
+    days: int
+    traffic_share: float = 0.0
+    peak_hour: Optional[int] = None
+    top_hosts: List[InsightsServiceHostItem] = []
 
 
 class InsightsDestinationItem(BaseModel):
@@ -552,6 +631,7 @@ class UserInsightsResponse(BaseModel):
     daily: List[InsightsDailyItem]
     hourly_profile: InsightsHourlyProfile
     sleep_summary: InsightsSleepSummary
+    top_services: List[InsightsServiceItem] = []
     top_destinations: List[InsightsDestinationItem]
     top_ips: List[InsightsIpItem]
     user_agents: List[InsightsUserAgentItem]

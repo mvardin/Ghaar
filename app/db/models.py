@@ -13,6 +13,7 @@ from sqlalchemy import (
     Integer,
     String,
     Table,
+    Text,
     UniqueConstraint,
     func,
 )
@@ -367,6 +368,8 @@ class UserSession(Base):
     protocol = Column(String(32), nullable=True)
     network = Column(String(16), nullable=True)
     destination = Column(String(256), nullable=True)
+    destinations = Column(Text, nullable=True)
+    connection_count = Column(Integer, nullable=False, default=0, server_default="0")
     client_user_agent = Column(String(512), nullable=True)
     used_traffic = Column(BigInteger, nullable=False, default=0)
     is_online = Column(Boolean, nullable=False, default=True, index=True)
@@ -374,3 +377,34 @@ class UserSession(Base):
     last_seen_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
     disconnected_at = Column(DateTime, nullable=True)
     duration_seconds = Column(Integer, nullable=True)
+
+
+class RenewalPlan(Base):
+    __tablename__ = "renewal_plans"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(64), nullable=False)
+    data_limit_gb = Column(Float, nullable=False, unique=True)
+    monthly_price = Column(BigInteger, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
+class RenewalLog(Base):
+    __tablename__ = "renewal_logs"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    username = Column(String(34), nullable=False, index=True)
+    admin_id = Column(Integer, ForeignKey("admins.id", ondelete="SET NULL"), nullable=True, index=True)
+    admin_username = Column(String(34), nullable=True)
+    plan_id = Column(Integer, ForeignKey("renewal_plans.id", ondelete="SET NULL"), nullable=True)
+    plan_name = Column(String(64), nullable=True)
+    data_limit = Column(BigInteger, nullable=True)
+    months = Column(Integer, nullable=False)
+    amount = Column(BigInteger, nullable=False)
+    old_expire = Column(Integer, nullable=True)
+    new_expire = Column(Integer, nullable=True)
+    used_traffic_reset = Column(BigInteger, nullable=False, default=0)
+    note = Column(String(255), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)

@@ -10,6 +10,8 @@ import { HostsDialog } from "components/HostsDialog";
 import { NodesDialog } from "components/NodesModal";
 import { NodesUsage } from "components/NodesUsage";
 import { QRCodeDialog } from "components/QRCodeDialog";
+import { RenewalSettingsModal } from "components/RenewalSettingsModal";
+import { RenewUserModal } from "components/RenewUserModal";
 import { ResetAllUsageModal } from "components/ResetAllUsageModal";
 import { ResetUserUsageModal } from "components/ResetUserUsageModal";
 import { RevokeSubscriptionModal } from "components/RevokeSubscriptionModal";
@@ -44,6 +46,8 @@ export const Dashboard: FC = () => {
         <DailyActivityModal />
         <BehaviorModal />
         <ResetAllUsageModal />
+        <RenewUserModal />
+        <RenewalSettingsModal />
         <CoreSettingsModal />
       </Box>
       <Footer />

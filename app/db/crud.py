@@ -2,11 +2,11 @@
 Functions for managing proxy hosts, users, user templates, nodes, and administrative tasks.
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from enum import Enum
 from typing import Dict, List, Optional, Tuple, Union
 
-from sqlalchemy import and_, delete, func, or_
+from sqlalchemy import and_, case, delete, func, not_, or_
 from sqlalchemy.orm import Query, Session, joinedload
 from sqlalchemy.sql.functions import coalesce
 
@@ -24,6 +24,8 @@ from app.db.models import (
     ProxyHost,
     ProxyInbound,
     ProxyTypes,
+    RenewalLog,
+    RenewalPlan,
     System,
     User,
     UserSession,
@@ -33,6 +35,7 @@ from app.db.models import (
 from app.models.admin import AdminCreate, AdminModify, AdminPartialModify
 from app.models.node import NodeCreate, NodeModify, NodeStatus, NodeUsageResponse
 from app.models.proxy import ProxyHost as ProxyHostModify
+from app.models.renewal import RenewalPlanCreate, RenewalPlanUpdate
 from app.models.user import (
     ReminderType,
     UserCreate,
@@ -1508,10 +1511,17 @@ def get_user_sessions(
     is_online: Optional[bool] = None,
     start: Optional[datetime] = None,
     end: Optional[datetime] = None,
+    search: Optional[str] = None,
+    include_noise: bool = False,
     offset: Optional[int] = None,
     limit: Optional[int] = None,
-) -> Tuple[List[UserSession], int]:
-    """Retrieve user online/offline session logs with optional filters."""
+) -> Tuple[List[UserSession], int, dict, Dict[int, str]]:
+    """Retrieve user online/offline session logs with optional filters and aggregate summary."""
+    from app.utils.session_utils import is_loopback_ip, is_noise_session_clause
+
+    start = _to_naive_utc(start)
+    end = _to_naive_utc(end)
+
     query = db.query(UserSession)
     if admin_id is not None:
         query = query.join(User, User.id == UserSession.user_id).filter(User.admin_id == admin_id)
@@ -1523,15 +1533,208 @@ def get_user_sessions(
         query = query.filter(UserSession.connected_at >= start)
     if end is not None:
         query = query.filter(UserSession.connected_at <= end)
+    if not include_noise:
+        query = query.filter(not_(is_noise_session_clause(UserSession)))
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                UserSession.username.ilike(term),
+                UserSession.destination.ilike(term),
+                UserSession.destinations.ilike(term),
+                UserSession.inbound_tag.ilike(term),
+                UserSession.ip_address.ilike(term),
+                UserSession.protocol.ilike(term),
+            )
+        )
 
     total = query.count()
-    query = query.order_by(UserSession.connected_at.desc())
-    if offset is not None:
-        query = query.offset(offset)
-    if limit is not None:
-        query = query.limit(limit)
 
-    return query.all(), total
+    # Compute aggregate KPI summary across the full filtered set.
+    agg = (
+        query.with_entities(
+            func.sum(case((UserSession.is_online.is_(True), 1), else_=0)).label("online_count"),
+            func.coalesce(func.sum(UserSession.used_traffic), 0).label("total_traffic"),
+            func.coalesce(func.sum(UserSession.duration_seconds), 0).label("total_duration"),
+        )
+        .one()
+    )
+    distinct_ips = (
+        query.with_entities(UserSession.ip_address)
+        .filter(UserSession.ip_address.isnot(None))
+        .distinct()
+        .all()
+    )
+    has_real_ip = any(ip and not is_loopback_ip(ip) for (ip,) in distinct_ips)
+
+    summary = {
+        "online_count": int(agg.online_count or 0),
+        "total_sessions": int(total),
+        "total_traffic": int(agg.total_traffic or 0),
+        "total_duration_seconds": int(agg.total_duration or 0),
+        "has_real_ip": has_real_ip,
+    }
+
+    page_query = query.order_by(UserSession.is_online.desc(), UserSession.connected_at.desc())
+    if offset is not None:
+        page_query = page_query.offset(offset)
+    if limit is not None:
+        page_query = page_query.limit(limit)
+
+    sessions = page_query.all()
+
+    node_ids = {s.node_id for s in sessions if s.node_id is not None}
+    node_names: Dict[int, str] = {}
+    if node_ids:
+        node_names = dict(
+            db.query(Node.id, Node.name).filter(Node.id.in_(node_ids)).all()
+        )
+
+    return sessions, total, summary, node_names
+
+
+def delete_user_sessions(
+    db: Session,
+    user_id: Optional[int] = None,
+    admin_id: Optional[int] = None,
+    noise_only: bool = False,
+    older_than_days: Optional[int] = None,
+    offline_only: bool = True,
+) -> int:
+    """Delete user session records matching the given cleanup criteria."""
+    from app.utils.session_utils import is_noise_session_clause
+
+    query = db.query(UserSession.id)
+    if admin_id is not None:
+        query = query.join(User, User.id == UserSession.user_id).filter(User.admin_id == admin_id)
+    if user_id is not None:
+        query = query.filter(UserSession.user_id == user_id)
+    if offline_only:
+        query = query.filter(UserSession.is_online.is_(False))
+    if noise_only:
+        query = query.filter(is_noise_session_clause(UserSession))
+    if older_than_days is not None:
+        cutoff = datetime.utcnow() - timedelta(days=older_than_days)
+        query = query.filter(UserSession.connected_at < cutoff)
+
+    ids = [row[0] for row in query.all()]
+    if not ids:
+        return 0
+
+    deleted = (
+        db.query(UserSession)
+        .filter(UserSession.id.in_(ids))
+        .delete(synchronize_session=False)
+    )
+    db.commit()
+    return int(deleted)
+
+
+def _to_naive_utc(dt: Optional[datetime]) -> Optional[datetime]:
+    if dt is None:
+        return None
+    if dt.tzinfo is not None:
+        from datetime import timezone
+        return dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt
+
+
+def _extract_destination_host(destination: Optional[str]) -> Optional[str]:
+    if not destination:
+        return None
+    value = destination.strip()
+    if not value or value == "-":
+        return None
+    if value.startswith("["):
+        closing = value.find("]")
+        if closing != -1:
+            return value[1:closing]
+    if value.count(":") == 1:
+        return value.split(":", 1)[0]
+    return value
+
+
+def get_user_current_activity_status(
+    db: Session,
+    user_id: int,
+    tz_offset_minutes: int = 210,
+    min_sleep_minutes: int = 180,
+) -> Optional[dict]:
+    """Compute a user's live status: online, sleeping (>= min_sleep_minutes offline), or offline."""
+    offset = timedelta(minutes=tz_offset_minutes)
+    min_sleep_seconds = max(0, int(min_sleep_minutes * 60))
+    now_utc = datetime.utcnow()
+
+    from app.utils.session_utils import is_noise_session_clause
+
+    latest_session = (
+        db.query(UserSession)
+        .filter(
+            UserSession.user_id == user_id,
+            not_(is_noise_session_clause(UserSession)),
+        )
+        .order_by(UserSession.last_seen_at.desc(), UserSession.connected_at.desc())
+        .first()
+    )
+    if latest_session is None:
+        return None
+
+    # Fetch recent sessions to accurately find the start of the current online block
+    # or the exact end of the latest online block.
+    recent_cutoff = (latest_session.last_seen_at or latest_session.connected_at) - timedelta(days=2)
+    recent_sessions = (
+        db.query(UserSession)
+        .filter(
+            UserSession.user_id == user_id,
+            not_(is_noise_session_clause(UserSession)),
+            or_(
+                UserSession.is_online.is_(True),
+                UserSession.connected_at >= recent_cutoff,
+                UserSession.disconnected_at >= recent_cutoff,
+            ),
+        )
+        .order_by(UserSession.connected_at.asc())
+        .all()
+    )
+    if not recent_sessions:
+        return None
+
+    is_online_now = any(s.is_online for s in recent_sessions)
+    merged: List[List[datetime]] = []
+    for s in recent_sessions:
+        if s.disconnected_at is not None:
+            s_end = s.disconnected_at
+        elif s.is_online:
+            s_end = max(now_utc, s.last_seen_at or s.connected_at)
+        else:
+            s_end = s.last_seen_at or s.connected_at
+        s_end = max(s.connected_at, s_end)
+        if not merged or s.connected_at > merged[-1][1] + timedelta(seconds=60):
+            merged.append([s.connected_at, s_end])
+        elif s_end > merged[-1][1]:
+            merged[-1][1] = s_end
+
+    last_start, last_end = merged[-1]
+    if is_online_now:
+        return {
+            "status": "online",
+            "since": last_start + offset,
+            "duration_seconds": max(0, int((now_utc - last_start).total_seconds())),
+        }
+
+    offline_seconds = max(0, int((now_utc - last_end).total_seconds()))
+    if offline_seconds >= min_sleep_seconds:
+        return {
+            "status": "sleeping",
+            "since": last_end + offset,
+            "duration_seconds": offline_seconds,
+        }
+
+    return {
+        "status": "offline",
+        "since": last_end + offset,
+        "duration_seconds": offline_seconds,
+    }
 
 
 def get_user_daily_activity(
@@ -1540,21 +1743,35 @@ def get_user_daily_activity(
     admin_id: Optional[int] = None,
     start: Optional[datetime] = None,
     end: Optional[datetime] = None,
-    tz_offset_minutes: int = 0,
+    tz_offset_minutes: int = 210,
     min_sleep_minutes: int = 180,
 ) -> List[dict]:
     """Aggregate daily activity and detect sleep intervals from real offline gaps.
 
     A sleep interval is an offline gap between two online intervals that is at
-    least ``min_sleep_minutes`` long. It is attributed to the local date on
-    which the user wakes up (the end of the gap), so an overnight sleep such as
-    22:00 -> 08:00 is never split at midnight.
+    least ``min_sleep_minutes`` long. Completed sleep intervals are attributed
+    to the local date on which the user wakes up (the end of the gap), so an
+    overnight sleep such as 22:00 -> 08:00 is never split at midnight. If the
+    user is currently offline for at least ``min_sleep_minutes``, an ongoing
+    sleep interval is attributed to today's local date without setting a
+    wake-up time.
     """
+    from app.utils.session_utils import (
+        is_noise_session_obj,
+        normalize_client_ip,
+        parse_destinations_json,
+    )
+    from app.utils.session_utils import is_noise_session_clause
+
+    start = _to_naive_utc(start)
+    end = _to_naive_utc(end)
     offset = timedelta(minutes=tz_offset_minutes)
     min_sleep_seconds = max(0, int(min_sleep_minutes * 60))
     now_utc = datetime.utcnow()
+    now_local = now_utc + offset
+    today_key = now_local.date().isoformat()
 
-    query = db.query(UserSession)
+    query = db.query(UserSession).filter(not_(is_noise_session_clause(UserSession)))
     if admin_id is not None:
         query = query.join(User, User.id == UserSession.user_id).filter(User.admin_id == admin_id)
     if user_id is not None:
@@ -1571,7 +1788,10 @@ def get_user_daily_activity(
     if end is not None:
         query = query.filter(UserSession.connected_at <= end + timedelta(days=1))
 
-    sessions = query.order_by(UserSession.connected_at.asc()).all()
+    sessions = [
+        s for s in query.order_by(UserSession.connected_at.asc()).all()
+        if not is_noise_session_obj(s)
+    ]
     sessions_by_user: Dict[int, List[UserSession]] = {}
     for session in sessions:
         sessions_by_user.setdefault(session.user_id, []).append(session)
@@ -1593,17 +1813,23 @@ def get_user_daily_activity(
     results: List[dict] = []
     for current_user_id, user_sessions in sessions_by_user.items():
         username = user_sessions[-1].username
+        user_is_online_now = any(s.is_online for s in user_sessions)
 
         # A user can have several concurrent sessions. Merge overlapping ones
         # so only real offline gaps are treated as sleep periods.
         merged_intervals: List[List[datetime]] = []
+        merged_ongoing_flags: List[bool] = []
         for session in user_sessions:
             interval_start = session.connected_at
             interval_end = get_session_end(session)
             if not merged_intervals or interval_start > merged_intervals[-1][1] + timedelta(seconds=60):
                 merged_intervals.append([interval_start, interval_end])
-            elif interval_end > merged_intervals[-1][1]:
-                merged_intervals[-1][1] = interval_end
+                merged_ongoing_flags.append(bool(session.is_online))
+            else:
+                if interval_end > merged_intervals[-1][1]:
+                    merged_intervals[-1][1] = interval_end
+                if session.is_online:
+                    merged_ongoing_flags[-1] = True
 
         buckets: Dict[str, dict] = {}
 
@@ -1618,9 +1844,15 @@ def get_user_daily_activity(
                     "last_offline_at": None,
                     "total_duration_seconds": 0,
                     "session_count": 0,
+                    "active_interval_count": 0,
                     "total_traffic": 0,
                     "unique_ips": set(),
+                    "ip_stats": {},
+                    "dest_stats": {},
                     "sleep_intervals": [],
+                    "active_intervals": [],
+                    "is_online_now": False,
+                    "is_sleeping_now": False,
                 }
                 buckets[day_key] = bucket
             return bucket
@@ -1632,48 +1864,111 @@ def get_user_daily_activity(
                 return False
             return True
 
-        # Active duration, split at local day boundaries when a session
-        # crosses midnight.
-        for interval_start, interval_end in merged_intervals:
+        # Active duration & visual active intervals, split at local day boundaries
+        # when an online block crosses midnight.
+        for (interval_start, interval_end), is_interval_ongoing in zip(
+            merged_intervals, merged_ongoing_flags
+        ):
             current = interval_start + offset
             local_end = interval_end + offset
+            if local_end <= current:
+                day_key = current.date().isoformat()
+                if in_date_range(day_key):
+                    bucket = get_bucket(day_key)
+                    if bucket["first_online_at"] is None or current < bucket["first_online_at"]:
+                        bucket["first_online_at"] = current
+                    if bucket["last_offline_at"] is None or current > bucket["last_offline_at"]:
+                        bucket["last_offline_at"] = current
+                    if is_interval_ongoing and day_key == today_key:
+                        bucket["is_online_now"] = True
+                continue
+
             while current < local_end:
                 day_start = datetime(current.year, current.month, current.day)
                 next_day = day_start + timedelta(days=1)
                 segment_end = min(local_end, next_day)
                 day_key = day_start.date().isoformat()
-                if in_date_range(day_key) and segment_end > current:
+                seg_seconds = max(0, int((segment_end - current).total_seconds()))
+                if in_date_range(day_key) and seg_seconds > 0:
                     bucket = get_bucket(day_key)
-                    bucket["total_duration_seconds"] += max(
-                        0, int((segment_end - current).total_seconds())
+                    segment_is_ongoing = bool(
+                        is_interval_ongoing and segment_end == local_end and day_key == today_key
+                    )
+                    bucket["total_duration_seconds"] += seg_seconds
+                    bucket["active_intervals"].append(
+                        {
+                            "started_at": current,
+                            "ended_at": segment_end,
+                            "duration_seconds": seg_seconds,
+                            "is_ongoing": segment_is_ongoing,
+                        }
                     )
                     if bucket["first_online_at"] is None or current < bucket["first_online_at"]:
                         bucket["first_online_at"] = current
                     if bucket["last_offline_at"] is None or segment_end > bucket["last_offline_at"]:
                         bucket["last_offline_at"] = segment_end
+                    if segment_is_ongoing:
+                        bucket["is_online_now"] = True
                 current = segment_end
 
-        # Session count, traffic and unique IPs belong to the local date on
-        # which the session started.
+        # Session count, traffic, non-loopback IPs and top destinations belong to
+        # the local date on which the session started.
         for session in user_sessions:
             local_start = session.connected_at + offset
-            local_end = get_session_end(session) + offset
             day_key = local_start.date().isoformat()
             if not in_date_range(day_key):
                 continue
             bucket = get_bucket(day_key)
+            traffic = session.used_traffic or 0
             bucket["session_count"] += 1
-            bucket["total_traffic"] += session.used_traffic or 0
-            if session.ip_address:
-                bucket["unique_ips"].add(session.ip_address)
+            bucket["total_traffic"] += traffic
+
+            clean_ip = normalize_client_ip(session.ip_address)
+            if clean_ip:
+                bucket["unique_ips"].add(clean_ip)
+                ip_entry = bucket["ip_stats"].setdefault(
+                    clean_ip,
+                    {"ip_address": clean_ip, "sessions": 0, "traffic": 0},
+                )
+                ip_entry["sessions"] += 1
+                ip_entry["traffic"] += traffic
+
+            dest_entries = parse_destinations_json(
+                getattr(session, "destinations", None), session.destination
+            )
+            if dest_entries:
+                share = traffic // len(dest_entries) if traffic else 0
+                for idx_dest, entry in enumerate(dest_entries):
+                    host = entry.get("host")
+                    if not host:
+                        continue
+                    dest_entry = bucket["dest_stats"].setdefault(
+                        host,
+                        {"host": host, "sessions": 0, "traffic": 0},
+                    )
+                    dest_entry["sessions"] += max(1, int(entry.get("count") or 1))
+                    dest_entry["traffic"] += share if idx_dest > 0 else (traffic - share * (len(dest_entries) - 1))
+            else:
+                host = _extract_destination_host(session.destination)
+                if host:
+                    dest_entry = bucket["dest_stats"].setdefault(
+                        host,
+                        {"host": host, "sessions": 0, "traffic": 0},
+                    )
+                    dest_entry["sessions"] += 1
+                    dest_entry["traffic"] += traffic
+
+            day_start = datetime(local_start.year, local_start.month, local_start.day)
+            next_day = day_start + timedelta(days=1)
+            clamped_end = min(get_session_end(session) + offset, next_day)
             if bucket["first_online_at"] is None or local_start < bucket["first_online_at"]:
                 bucket["first_online_at"] = local_start
-            if bucket["last_offline_at"] is None or local_end > bucket["last_offline_at"]:
-                bucket["last_offline_at"] = local_end
+            if bucket["last_offline_at"] is None or clamped_end > bucket["last_offline_at"]:
+                bucket["last_offline_at"] = clamped_end
 
-        # Offline gaps between merged online intervals become sleep intervals
-        # when they are long enough. Attribute each sleep to the date the user
-        # wakes up so overnight sleeps stay as one continuous interval.
+        # Completed offline gaps between merged online intervals become sleep
+        # intervals when they are long enough. Attribute each sleep to the date
+        # the user wakes up so overnight sleeps stay as one continuous interval.
         for index in range(len(merged_intervals) - 1):
             gap_start = merged_intervals[index][1]
             gap_end = merged_intervals[index + 1][0]
@@ -1693,34 +1988,256 @@ def get_user_daily_activity(
                     "sleep_started_at": sleep_start_local,
                     "sleep_ended_at": sleep_end_local,
                     "duration_seconds": gap_seconds,
+                    "is_ongoing": False,
                 }
             )
+
+        # Ongoing sleep: if the user is currently offline for at least
+        # min_sleep_seconds, surface an ongoing sleep interval on today's row.
+        if merged_intervals and not user_is_online_now:
+            last_end_utc = merged_intervals[-1][1]
+            ongoing_gap_seconds = int((now_utc - last_end_utc).total_seconds())
+            if ongoing_gap_seconds >= min_sleep_seconds and in_date_range(today_key):
+                bucket = get_bucket(today_key)
+                bucket["sleep_intervals"].append(
+                    {
+                        "sleep_started_at": last_end_utc + offset,
+                        "sleep_ended_at": now_local,
+                        "duration_seconds": ongoing_gap_seconds,
+                        "is_ongoing": True,
+                    }
+                )
+                bucket["is_sleeping_now"] = True
 
         for bucket in buckets.values():
             sleep_intervals = sorted(
                 bucket["sleep_intervals"], key=lambda item: item["sleep_started_at"]
             )
             bucket["sleep_intervals"] = sleep_intervals
-            if sleep_intervals:
-                primary = max(sleep_intervals, key=lambda item: item["duration_seconds"])
+            active_intervals = sorted(
+                bucket["active_intervals"], key=lambda item: item["started_at"]
+            )
+            bucket["active_intervals"] = active_intervals
+            bucket["active_interval_count"] = len(active_intervals)
+
+            completed_sleeps = [item for item in sleep_intervals if not item["is_ongoing"]]
+            if completed_sleeps:
+                primary = max(completed_sleeps, key=lambda item: item["duration_seconds"])
                 bucket["sleep_started_at"] = primary["sleep_started_at"]
                 bucket["sleep_ended_at"] = primary["sleep_ended_at"]
                 bucket["wake_up_at"] = primary["sleep_ended_at"]
-                bucket["sleep_duration_seconds"] = sum(
-                    item["duration_seconds"] for item in sleep_intervals
-                )
             else:
-                bucket["sleep_started_at"] = None
+                bucket["sleep_started_at"] = (
+                    sleep_intervals[0]["sleep_started_at"] if sleep_intervals else None
+                )
                 bucket["sleep_ended_at"] = None
                 bucket["wake_up_at"] = None
-                bucket["sleep_duration_seconds"] = 0
 
+            bucket["sleep_duration_seconds"] = sum(
+                item["duration_seconds"] for item in sleep_intervals
+            )
             bucket["unique_ips"] = sorted(bucket["unique_ips"])
-            if bucket["first_online_at"] is None:
-                bucket["first_online_at"] = bucket["sleep_ended_at"] or bucket["sleep_started_at"]
-            if bucket["last_offline_at"] is None:
-                bucket["last_offline_at"] = bucket["first_online_at"]
+            bucket["ip_breakdown"] = sorted(
+                bucket.pop("ip_stats").values(),
+                key=lambda item: (-item["traffic"], -item["sessions"], item["ip_address"]),
+            )
+            bucket["top_destinations"] = sorted(
+                bucket.pop("dest_stats").values(),
+                key=lambda item: (-item["traffic"], -item["sessions"], item["host"]),
+            )[:8]
             results.append(bucket)
 
     results.sort(key=lambda item: (item["date"], item["username"]), reverse=True)
     return results
+
+
+BYTES_PER_GB = 1073741824
+DAYS_PER_RENEWAL_MONTH = 30
+
+
+def get_renewal_plans(db: Session) -> List[RenewalPlan]:
+    return (
+        db.query(RenewalPlan)
+        .order_by(RenewalPlan.data_limit_gb.asc(), RenewalPlan.id.asc())
+        .all()
+    )
+
+
+def get_renewal_plan(db: Session, plan_id: int) -> Optional[RenewalPlan]:
+    return db.query(RenewalPlan).filter(RenewalPlan.id == plan_id).first()
+
+
+def create_renewal_plan(db: Session, plan: RenewalPlanCreate) -> RenewalPlan:
+    now = datetime.utcnow()
+    db_plan = RenewalPlan(
+        name=plan.name.strip(),
+        data_limit_gb=float(plan.data_limit_gb),
+        monthly_price=int(plan.monthly_price),
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(db_plan)
+    db.commit()
+    db.refresh(db_plan)
+    return db_plan
+
+
+def update_renewal_plan(
+    db: Session, db_plan: RenewalPlan, modify: RenewalPlanUpdate
+) -> RenewalPlan:
+    if modify.name is not None:
+        db_plan.name = modify.name.strip()
+    if modify.data_limit_gb is not None:
+        db_plan.data_limit_gb = float(modify.data_limit_gb)
+    if modify.monthly_price is not None:
+        db_plan.monthly_price = int(modify.monthly_price)
+    db_plan.updated_at = datetime.utcnow()
+    db.add(db_plan)
+    db.commit()
+    db.refresh(db_plan)
+    return db_plan
+
+
+def delete_renewal_plan(db: Session, db_plan: RenewalPlan) -> None:
+    db.delete(db_plan)
+    db.commit()
+
+
+def _match_renewal_plan_for_data_limit(
+    db: Session, data_limit: Optional[int]
+) -> Optional[RenewalPlan]:
+    plans = get_renewal_plans(db)
+    if not data_limit:
+        for plan in plans:
+            if abs(plan.data_limit_gb) < 0.001:
+                return plan
+        return None
+    gb = data_limit / BYTES_PER_GB
+    best_match = None
+    best_diff = 0.05
+    for plan in plans:
+        if plan.data_limit_gb <= 0:
+            continue
+        diff = abs(plan.data_limit_gb - gb)
+        if diff <= best_diff:
+            best_diff = diff
+            best_match = plan
+    return best_match
+
+
+def renew_user(
+    db: Session,
+    dbuser: User,
+    admin: Admin,
+    months: int,
+    plan_id: Optional[int] = None,
+    amount: Optional[int] = None,
+    note: Optional[str] = None,
+) -> Tuple[User, RenewalLog]:
+    selected_plan: Optional[RenewalPlan] = None
+    if plan_id is not None:
+        selected_plan = get_renewal_plan(db, plan_id)
+        if selected_plan is None:
+            raise LookupError("Renewal plan not found")
+        if selected_plan.data_limit_gb == 0:
+            dbuser.data_limit = None
+        else:
+            dbuser.data_limit = int(round(selected_plan.data_limit_gb * BYTES_PER_GB))
+    else:
+        selected_plan = _match_renewal_plan_for_data_limit(db, dbuser.data_limit)
+
+    if amount is None:
+        if selected_plan is None:
+            raise ValueError("Please select a plan or provide a renewal amount")
+        final_amount = int(selected_plan.monthly_price) * int(months)
+    else:
+        final_amount = int(amount)
+
+    now = datetime.now(timezone.utc)
+    now_ts = int(now.timestamp())
+    old_expire = dbuser.expire
+
+    if (
+        dbuser.status != UserStatus.on_hold
+        and old_expire is not None
+        and old_expire > now_ts
+    ):
+        base_ts = old_expire
+    else:
+        base_ts = now_ts
+
+    new_expire = base_ts + int(months) * DAYS_PER_RENEWAL_MONTH * 86400
+
+    used_traffic_reset = int(dbuser.used_traffic or 0)
+    usage_log = UserUsageResetLogs(
+        user=dbuser,
+        used_traffic_at_reset=used_traffic_reset,
+    )
+    db.add(usage_log)
+
+    dbuser.used_traffic = 0
+    dbuser.node_usages.clear()
+    if dbuser.next_plan:
+        db.delete(dbuser.next_plan)
+        dbuser.next_plan = None
+
+    if dbuser.status == UserStatus.on_hold:
+        dbuser.on_hold_expire_duration = None
+        dbuser.on_hold_timeout = None
+
+    now_naive = datetime.utcnow()
+    if dbuser.status != UserStatus.active:
+        dbuser.last_status_change = now_naive
+    dbuser.status = UserStatus.active
+    dbuser.expire = new_expire
+    dbuser.edit_at = now_naive
+    db.add(dbuser)
+
+    log_entry = RenewalLog(
+        user_id=dbuser.id,
+        username=dbuser.username,
+        admin_id=admin.id if admin else None,
+        admin_username=admin.username if admin else None,
+        plan_id=selected_plan.id if selected_plan else None,
+        plan_name=selected_plan.name if selected_plan else None,
+        data_limit=dbuser.data_limit,
+        months=int(months),
+        amount=final_amount,
+        old_expire=old_expire,
+        new_expire=new_expire,
+        used_traffic_reset=used_traffic_reset,
+        note=note.strip() if note else None,
+        created_at=now_naive,
+    )
+    db.add(log_entry)
+
+    db.commit()
+    db.refresh(dbuser)
+    db.refresh(log_entry)
+    return dbuser, log_entry
+
+
+def get_renewal_logs(
+    db: Session,
+    admin: Optional[Admin] = None,
+    username: Optional[str] = None,
+    offset: int = 0,
+    limit: int = 50,
+) -> Tuple[List[RenewalLog], int, int]:
+    query = db.query(RenewalLog)
+    if admin is not None and not admin.is_sudo:
+        query = query.outerjoin(User, RenewalLog.user_id == User.id).filter(
+            or_(RenewalLog.admin_id == admin.id, User.admin_id == admin.id)
+        )
+    if username:
+        query = query.filter(RenewalLog.username.ilike(f"%{username.strip()}%"))
+
+    total = query.count()
+    total_amount = query.with_entities(coalesce(func.sum(RenewalLog.amount), 0)).scalar() or 0
+    logs = (
+        query.order_by(RenewalLog.created_at.desc(), RenewalLog.id.desc())
+        .offset(max(0, offset))
+        .limit(min(max(1, limit), 500))
+        .all()
+    )
+    return logs, int(total), int(total_amount)

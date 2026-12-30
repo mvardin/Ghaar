@@ -1,6 +1,19 @@
 import dayjs from "dayjs";
 
 export const TEHRAN_TIMEZONE = "Asia/Tehran";
+export const TEHRAN_TZ_OFFSET_MINUTES = 210;
+
+const tehranIsoDateFmt = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TEHRAN_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+export const getTehranIsoDate = (daysOffset = 0): string => {
+  const target = new Date(Date.now() + daysOffset * 86400000);
+  return tehranIsoDateFmt.format(target);
+};
 
 const hasTimezoneSuffix = (value: string): boolean =>
   /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value.trim());
@@ -174,6 +187,29 @@ export const formatUtcDateTime = (value: string | null | undefined): string => {
   return formatParts(jalaliDateTimeSecFmt, d, "datetime-sec");
 };
 
+export const formatUtcDate = (value: string | null | undefined): string => {
+  if (!value) return "-";
+  const d = parseAsTehranInstant(value, true);
+  if (!d) return "-";
+  return formatParts(jalaliDateFmt, d, "date");
+};
+
+export const formatUtcTime = (value: string | null | undefined): string => {
+  if (!value) return "-";
+  const d = parseAsTehranInstant(value, true);
+  if (!d) return "-";
+  return formatParts(tehranTimeFmt, d, "time");
+};
+
+export const formatUtcShortDateTime = (
+  value: string | null | undefined
+): string => {
+  if (!value) return "-";
+  const d = parseAsTehranInstant(value, true);
+  if (!d) return "-";
+  return formatParts(jalaliShortFmt, d, "short");
+};
+
 export const formatLocalDateTime = (value: string | null | undefined): string => {
   if (!value) return "-";
   const d = parseAsTehranInstant(value, false);
@@ -206,4 +242,22 @@ export const formatTehranTime = (value: string | null | undefined): string => {
   const d = parseAsTehranInstant(value, false);
   if (!d) return "-";
   return formatParts(tehranTimeFmt, d, "time");
+};
+
+export const formatUnixDate = (
+  unixSeconds: number | null | undefined
+): string => {
+  if (!unixSeconds || unixSeconds <= 0) return "-";
+  const d = new Date(unixSeconds * 1000);
+  if (isNaN(d.getTime())) return "-";
+  return formatParts(jalaliDateFmt, d, "date");
+};
+
+export const formatUnixDateTime = (
+  unixSeconds: number | null | undefined
+): string => {
+  if (!unixSeconds || unixSeconds <= 0) return "-";
+  const d = new Date(unixSeconds * 1000);
+  if (isNaN(d.getTime())) return "-";
+  return formatParts(jalaliDateTimeFmt, d, "datetime");
 };

@@ -360,6 +360,10 @@ export const UserDialog: FC<UserDialogProps> = () => {
     useDashboard.setState({ revokeSubscriptionUser: editingUser });
   };
 
+  const handleRenewUser = () => {
+    useDashboard.setState({ renewUserTarget: editingUser });
+  };
+
   const disabled = loading;
   const isOnHold = userStatus === "on_hold";
 
@@ -835,6 +839,14 @@ export const UserDialog: FC<UserDialogProps> = () => {
                           <UserUsageIcon />
                         </IconButton>
                       </Tooltip>
+                      <Button
+                        onClick={handleRenewUser}
+                        size="sm"
+                        colorScheme="green"
+                        variant="outline"
+                      >
+                        {t("renewal.button")}
+                      </Button>
                       <Button onClick={handleResetUsage} size="sm">
                         {t("userDialog.resetUsage")}
                       </Button>

@@ -13,6 +13,7 @@ import {
 } from "@chakra-ui/react";
 import {
   ArrowLeftOnRectangleIcon,
+  BanknotesIcon,
   Bars3Icon,
   ChartBarIcon,
   ChartPieIcon,
@@ -61,6 +62,7 @@ const SessionsIcon = chakra(ClockIcon, iconProps);
 const DailyActivityIcon = chakra(ChartBarIcon, iconProps);
 const BehaviorIcon = chakra(SparklesIcon, iconProps);
 const ResetUsageIcon = chakra(DocumentMinusIcon, iconProps);
+const RenewalSettingsIcon = chakra(BanknotesIcon, iconProps);
 const NotificationCircle = chakra(Box, {
   baseStyle: {
     bg: "yellow.500",
@@ -106,6 +108,7 @@ export const Header: FC<HeaderProps> = ({ actions }) => {
     onShowingSessions,
     onShowingDailyActivity,
     onShowingBehavior,
+    onShowingRenewalSettings,
   } = useDashboard();
   const { t } = useTranslation();
   const { colorMode, toggleColorMode } = useColorMode();
@@ -209,6 +212,14 @@ export const Header: FC<HeaderProps> = ({ actions }) => {
                     onClick={onShowingNodesUsage.bind(null, true)}
                   >
                     {t("header.nodesUsage")}
+                  </MenuItem>
+                  <MenuItem
+                    maxW="190px"
+                    fontSize="sm"
+                    icon={<RenewalSettingsIcon />}
+                    onClick={onShowingRenewalSettings.bind(null, true)}
+                  >
+                    {t("header.renewalSettings")}
                   </MenuItem>
                   <MenuItem
                     maxW="190px"

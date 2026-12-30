@@ -55,10 +55,14 @@ type DashboardStateType = {
   isResetingAllUsage: boolean;
   resetUsageUser: User | null;
   revokeSubscriptionUser: User | null;
+  renewUserTarget: User | null;
+  isShowingRenewalSettings: boolean;
   isEditingCore: boolean;
   onCreateUser: (isOpen: boolean) => void;
   onEditingUser: (user: User | null) => void;
   onDeletingUser: (user: User | null) => void;
+  onRenewUser: (user: User | null) => void;
+  onShowingRenewalSettings: (isOpen: boolean) => void;
   onResetAllUsage: (isResetingAllUsage: boolean) => void;
   refetchUsers: () => void;
   resetAllUsage: () => Promise<void>;
@@ -131,6 +135,8 @@ export const useDashboard = create(
     behaviorUsername: null,
     resetUsageUser: null,
     revokeSubscriptionUser: null,
+    renewUserTarget: null,
+    isShowingRenewalSettings: false,
     filters: {
       username: "",
       limit: getUsersPerPageLimitSize(),
@@ -154,6 +160,12 @@ export const useDashboard = create(
     },
     onDeletingUser: (deletingUser) => {
       set({ deletingUser });
+    },
+    onRenewUser: (renewUserTarget) => {
+      set({ renewUserTarget });
+    },
+    onShowingRenewalSettings: (isShowingRenewalSettings) => {
+      set({ isShowingRenewalSettings });
     },
     onFilterChange: (filters) => {
       set({

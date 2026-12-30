@@ -27,6 +27,7 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import {
+  CalendarDaysIcon,
   ChartBarIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -75,6 +76,7 @@ const EditIcon = chakra(PencilIcon, iconProps);
 const SessionsIcon = chakra(ClockIcon, iconProps);
 const DailyActivityIcon = chakra(ChartBarIcon, iconProps);
 const BehaviorIcon = chakra(SparklesIcon, iconProps);
+const RenewRowIcon = chakra(CalendarDaysIcon, iconProps);
 const SortIcon = chakra(ChevronDownIcon, {
   baseStyle: {
     width: "15px",
@@ -580,8 +582,8 @@ export const UsersTable: FC<UsersTableProps> = (props) => {
             <Th
               position="sticky"
               top={{ base: "unset", md: top }}
-              width="240px"
-              minW="220px"
+              width="280px"
+              minW="260px"
             />
           </Tr>
         </Thead>
@@ -618,7 +620,7 @@ export const UsersTable: FC<UsersTableProps> = (props) => {
                       colorScheme={statusColors[user.status].bandWidthColor}
                     />
                   </Td>
-                  <Td width="240px" minW="220px">
+                  <Td width="280px" minW="260px">
                     <ActionButtons user={user} />
                   </Td>
                 </Tr>
@@ -649,6 +651,7 @@ const ActionButtons: FC<ActionButtonsProps> = ({ user }) => {
     onShowingSessions,
     onShowingDailyActivity,
     onShowingBehavior,
+    onRenewUser,
   } = useDashboard();
 
   const proxyLinks = user.links.join("\r\n");
@@ -745,6 +748,29 @@ const ActionButtons: FC<ActionButtonsProps> = ({ user }) => {
           </Tooltip>
         </div>
       </CopyToClipboard>
+      <Tooltip label={t("renewal.button")} placement="top">
+        <IconButton
+          p="0 !important"
+          aria-label="renew user"
+          bg="transparent"
+          color="green.600"
+          _dark={{
+            color: "green.400",
+            _hover: {
+              bg: "gray.700",
+            },
+          }}
+          size={{
+            base: "sm",
+            md: "md",
+          }}
+          onClick={() => {
+            onRenewUser(user);
+          }}
+        >
+          <RenewRowIcon />
+        </IconButton>
+      </Tooltip>
       <Tooltip label="QR Code" placement="top">
         <IconButton
           p="0 !important"

@@ -2,7 +2,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import List, Optional, Union
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
-from sqlalchemy import or_
+from sqlalchemy import not_, or_
 from sqlalchemy.exc import IntegrityError
 
 from app import logger, xray
@@ -11,6 +11,7 @@ from app.db.models import UserSession
 from app.dependencies import get_expired_users_list, get_validated_user, validate_dates
 from app.models.admin import Admin
 from app.models.user import (
+    DeleteSessionsResponse,
     UserCreate,
     UserDailyActivityResponse,
     UserInsightsResponse,
@@ -24,6 +25,13 @@ from app.models.user import (
 )
 from app.utils import report, responses
 from app.utils.insights import build_user_insights
+from app.utils.session_utils import (
+    identify_service,
+    is_loopback_ip,
+    is_noise_session_clause,
+    normalize_host,
+    parse_destinations_json,
+)
 
 router = APIRouter(tags=["User"], prefix="/api", responses={401: responses._401})
 
@@ -319,28 +327,90 @@ def get_users_usage(
     return {"usages": usages}
 
 
+def _serialize_session(session: UserSession, node_names: dict) -> dict:
+    parsed_dests = parse_destinations_json(session.destinations, session.destination)
+    primary_dest = parsed_dests[0]["host"] if parsed_dests else (normalize_host(session.destination) or None)
+    primary_service = (
+        parsed_dests[0]["service"]
+        if parsed_dests
+        else identify_service(session.destination)
+    )
+    return {
+        "id": session.id,
+        "user_id": session.user_id,
+        "username": session.username,
+        "node_id": session.node_id,
+        "node_name": node_names.get(session.node_id) if session.node_id is not None else None,
+        "ip_address": session.ip_address,
+        "is_local_ip": is_loopback_ip(session.ip_address),
+        "inbound_tag": session.inbound_tag,
+        "outbound_tag": session.outbound_tag,
+        "protocol": session.protocol,
+        "network": session.network,
+        "destination": primary_dest,
+        "service": primary_service,
+        "destinations": parsed_dests,
+        "connection_count": int(session.connection_count or 0),
+        "client_user_agent": session.client_user_agent,
+        "used_traffic": int(session.used_traffic or 0),
+        "is_online": bool(session.is_online),
+        "connected_at": session.connected_at,
+        "last_seen_at": session.last_seen_at,
+        "disconnected_at": session.disconnected_at,
+        "duration_seconds": session.duration_seconds,
+    }
+
+
 @router.get("/user/{username}/sessions", response_model=UserSessionsResponse, responses={403: responses._403, 404: responses._404})
 def get_user_sessions(
     dbuser: UserResponse = Depends(get_validated_user),
     is_online: Optional[bool] = None,
     start: str = "",
     end: str = "",
-    offset: Optional[int] = Query(None, ge=0),
-    limit: Optional[int] = Query(None, ge=1, le=500),
+    search: Optional[str] = None,
+    include_noise: bool = False,
+    offset: Optional[int] = Query(0, ge=0),
+    limit: Optional[int] = Query(50, ge=1, le=500),
     db: Session = Depends(get_db),
 ):
     """Get a user's online/offline connection sessions"""
     start_dt, end_dt = validate_dates(start, end)
-    sessions, total = crud.get_user_sessions(
+    sessions, total, summary, node_names = crud.get_user_sessions(
         db=db,
         user_id=dbuser.id,
         is_online=is_online,
         start=start_dt,
         end=end_dt,
+        search=search,
+        include_noise=include_noise,
         offset=offset,
         limit=limit,
     )
-    return {"username": dbuser.username, "sessions": sessions, "total": total}
+    return {
+        "username": dbuser.username,
+        "sessions": [_serialize_session(s, node_names) for s in sessions],
+        "total": total,
+        "summary": summary,
+    }
+
+
+@router.delete("/user/{username}/sessions", response_model=DeleteSessionsResponse, responses={403: responses._403, 404: responses._404})
+def delete_user_sessions(
+    dbuser: UserResponse = Depends(get_validated_user),
+    noise_only: bool = False,
+    older_than_days: Optional[int] = Query(None, ge=1, le=3650),
+    offline_only: bool = True,
+    db: Session = Depends(get_db),
+):
+    """Delete a user's historical/noise session logs"""
+    deleted = crud.delete_user_sessions(
+        db=db,
+        user_id=dbuser.id,
+        noise_only=noise_only,
+        older_than_days=older_than_days,
+        offline_only=offline_only,
+    )
+    return {"deleted": deleted}
 
 
 @router.get("/users/sessions", response_model=UserSessionsResponse)
@@ -348,23 +418,92 @@ def get_all_users_sessions(
     is_online: Optional[bool] = None,
     start: str = "",
     end: str = "",
-    offset: Optional[int] = Query(None, ge=0),
-    limit: Optional[int] = Query(None, ge=1, le=500),
+    search: Optional[str] = None,
+    include_noise: bool = False,
+    offset: Optional[int] = Query(0, ge=0),
+    limit: Optional[int] = Query(50, ge=1, le=500),
     db: Session = Depends(get_db),
     admin: Admin = Depends(Admin.get_current),
 ):
     """Get online/offline connection sessions for all users"""
     start_dt, end_dt = validate_dates(start, end)
-    sessions, total = crud.get_user_sessions(
+    sessions, total, summary, node_names = crud.get_user_sessions(
         db=db,
         admin_id=None if admin.is_sudo else admin.id,
         is_online=is_online,
         start=start_dt,
         end=end_dt,
+        search=search,
+        include_noise=include_noise,
         offset=offset,
         limit=limit,
     )
-    return {"sessions": sessions, "total": total}
+    return {
+        "sessions": [_serialize_session(s, node_names) for s in sessions],
+        "total": total,
+        "summary": summary,
+    }
+
+
+@router.delete("/users/sessions", response_model=DeleteSessionsResponse)
+def delete_all_users_sessions(
+    noise_only: bool = False,
+    older_than_days: Optional[int] = Query(None, ge=1, le=3650),
+    offline_only: bool = True,
+    db: Session = Depends(get_db),
+    admin: Admin = Depends(Admin.get_current),
+):
+    """Delete historical/noise session logs for users managed by the current admin"""
+    deleted = crud.delete_user_sessions(
+        db=db,
+        admin_id=None if admin.is_sudo else admin.id,
+        noise_only=noise_only,
+        older_than_days=older_than_days,
+        offline_only=offline_only,
+    )
+    return {"deleted": deleted}
+
+
+def _parse_daily_activity_bounds(
+    start: str,
+    end: str,
+    tz_offset_minutes: int,
+):
+    offset = timedelta(minutes=tz_offset_minutes)
+    start_dt: Optional[datetime] = None
+    end_dt: Optional[datetime] = None
+    try:
+        if start:
+            raw_start = start.strip()
+            if len(raw_start) == 10:
+                start_dt = datetime.combine(date.fromisoformat(raw_start), datetime.min.time()) - offset
+            else:
+                parsed = datetime.fromisoformat(raw_start.replace("Z", "+00:00"))
+                start_dt = (
+                    parsed.astimezone(timezone.utc).replace(tzinfo=None)
+                    if parsed.tzinfo is not None
+                    else parsed
+                )
+        if end:
+            raw_end = end.strip()
+            if len(raw_end) == 10:
+                end_dt = (
+                    datetime.combine(date.fromisoformat(raw_end), datetime.max.time().replace(microsecond=0))
+                    - offset
+                )
+            else:
+                parsed = datetime.fromisoformat(raw_end.replace("Z", "+00:00"))
+                end_dt = (
+                    parsed.astimezone(timezone.utc).replace(tzinfo=None)
+                    if parsed.tzinfo is not None
+                    else parsed
+                )
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid date format, use YYYY-MM-DD or ISO datetime")
+
+    if start_dt is not None and end_dt is not None and start_dt > end_dt:
+        raise HTTPException(status_code=400, detail="Start date must be before end date")
+    return start_dt, end_dt
 
 
 @router.get("/user/{username}/daily-activity", response_model=UserDailyActivityResponse, responses={403: responses._403, 404: responses._404})
@@ -377,7 +516,7 @@ def get_user_daily_activity(
     db: Session = Depends(get_db),
 ):
     """Get a user's daily activity summary with sleep intervals detected from offline gaps."""
-    start_dt, end_dt = validate_dates(start, end)
+    start_dt, end_dt = _parse_daily_activity_bounds(start, end, tz_offset_minutes)
     activities = crud.get_user_daily_activity(
         db=db,
         user_id=dbuser.id,
@@ -386,10 +525,17 @@ def get_user_daily_activity(
         tz_offset_minutes=tz_offset_minutes,
         min_sleep_minutes=min_sleep_minutes,
     )
+    current_status = crud.get_user_current_activity_status(
+        db=db,
+        user_id=dbuser.id,
+        tz_offset_minutes=tz_offset_minutes,
+        min_sleep_minutes=min_sleep_minutes,
+    )
     return {
         "username": dbuser.username,
         "tz_offset_minutes": tz_offset_minutes,
         "min_sleep_minutes": min_sleep_minutes,
+        "current_status": current_status,
         "activities": activities,
         "total": len(activities),
     }
@@ -405,7 +551,7 @@ def get_all_users_daily_activity(
     admin: Admin = Depends(Admin.get_current),
 ):
     """Get daily activity summary for all users with sleep intervals detected from offline gaps."""
-    start_dt, end_dt = validate_dates(start, end)
+    start_dt, end_dt = _parse_daily_activity_bounds(start, end, tz_offset_minutes)
     activities = crud.get_user_daily_activity(
         db=db,
         admin_id=None if admin.is_sudo else admin.id,
@@ -460,6 +606,7 @@ def get_user_insights(
         db.query(UserSession)
         .filter(
             UserSession.user_id == dbuser.id,
+            not_(is_noise_session_clause(UserSession)),
             UserSession.connected_at <= query_end_utc + timedelta(days=1),
             or_(
                 UserSession.connected_at >= guard_start,

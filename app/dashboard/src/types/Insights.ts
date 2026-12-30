@@ -48,6 +48,28 @@ export type InsightsSleepSummary = {
   weekend_wake_shift_minutes: number | null;
 };
 
+export type InsightsServiceHostItem = {
+  host: string;
+  traffic: number;
+  hits: number;
+  sessions: number;
+};
+
+export type InsightsServiceItem = {
+  name: string;
+  group: string;
+  kind: "app" | "website" | "infra" | string;
+  is_infrastructure: boolean;
+  sessions: number;
+  hits: number;
+  traffic: number;
+  duration_seconds: number;
+  days: number;
+  traffic_share: number;
+  peak_hour: number | null;
+  top_hosts: InsightsServiceHostItem[];
+};
+
 export type InsightsDestinationItem = {
   host: string;
   category: string;
@@ -127,6 +149,7 @@ export type UserInsightsResponse = {
   daily: InsightsDailyItem[];
   hourly_profile: InsightsHourlyProfile;
   sleep_summary: InsightsSleepSummary;
+  top_services?: InsightsServiceItem[];
   top_destinations: InsightsDestinationItem[];
   top_ips: InsightsIpItem[];
   user_agents: InsightsUserAgentItem[];
