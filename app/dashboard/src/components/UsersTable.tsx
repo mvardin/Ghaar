@@ -645,6 +645,7 @@ type ActionButtonsProps = {
 };
 
 const ActionButtons: FC<ActionButtonsProps> = ({ user }) => {
+  const { t } = useTranslation();
   const {
     setQRCode,
     setSubLink,

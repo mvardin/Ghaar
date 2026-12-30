@@ -36,10 +36,10 @@ i18n
                 caches: ["localStorage", "sessionStorage", "cookie"],
             },
             backend: {
-                loadPath: joinPaths([
+                loadPath: `${joinPaths([
                     import.meta.env.BASE_URL,
                     `statics/locales/{{lng}}.json`,
-                ]),
+                ])}?v=${__LOCALE_VERSION__}`,
             },
         },
         function (err, t) {
